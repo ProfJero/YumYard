@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Yum Yard POS - New Sale</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        burgundy: '#7a111a',
+                        'burgundy-dark': '#5a0c13',
+                        'yum-yellow': '#ffd000',
+                        'yum-bg': '#f5f7fa',
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f5f7fa; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .product-card { transition: all 0.2s; cursor: pointer; }
+        .product-card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        .product-card:active { transform: scale(0.98); }
+        .category-btn { transition: all 0.2s; }
+        .category-btn.active { background-color: #ffd000; color: #1a1a1a; font-weight: 600; box-shadow: 0 2px 8px rgba(255, 208, 0, 0.3); }
+        .cart-item { transition: all 0.2s; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        .payment-btn { transition: all 0.2s; cursor: pointer; }
+        .payment-btn.active { border-color: #ffd000 !important; background-color: #fff8e1 !important; color: #1a1a1a !important; font-weight: 600 !important; }
+        .payment-status-btn.active { border-color: #ffd000 !important; background-color: #fff8e1 !important; color: #1a1a1a !important; font-weight: 600 !important; }
+        .delivery-status-btn.active { border-color: #ffd000 !important; background-color: #fff8e1 !important; color: #1a1a1a !important; font-weight: 600 !important; }
+        .qty-btn {
+            width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; border: 1px solid #e5e7eb; background: white; cursor: pointer;
+        }
+        .qty-btn:hover { background: #f3f4f6; }
+        .qty-btn:active { transform: scale(0.9); }
+        .cart-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; }
+        .cart-overlay.show { display: block; }
+        .pending-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; }
+        .pending-overlay.show { display: block; }
+        .cart-sidebar {
+            position: fixed; right: 0; top: 0; height: 100vh; width: 100%; max-width: 420px;
+            transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50; background: white; box-shadow: -4px 0 30px rgba(0,0,0,0.1);
+        }
+        .cart-sidebar.open { transform: translateX(0); }
+        .pending-sidebar {
+            position: fixed; left: 0; top: 0; height: 100vh; width: 100%; max-width: 420px;
+            transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50; background: white; box-shadow: 4px 0 30px rgba(0,0,0,0.1);
+        }
+        .pending-sidebar.open { transform: translateX(0); }
+        @media (max-width: 640px) { .cart-sidebar, .pending-sidebar { max-width: 100%; } }
+        .toast {
+            position: fixed; bottom: 2rem; right: 1rem; left: 1rem; z-index: 999;
+            background: #1e293b; color: white; padding: 0.75rem 1.5rem; border-radius: 2rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 0.75rem;
+            transform: translateY(150%); transition: transform 0.3s ease; max-width: 400px; margin: 0 auto;
+        }
+        @media (min-width: 640px) { .toast { right: 2rem; left: auto; } }
+        .toast.show { transform: translateY(0); }
+        .toast i { font-size: 1.2rem; }
+        .loader-spinner {
+            display: inline-block; width: 1.5rem; height: 1.5rem;
+            border: 3px solid rgba(0,0,0,0.1); border-radius: 50%; border-top-color: #7a111a;
+            animation: spin 0.8s linear infinite;
+        }
+        .loader-spinner-sm { width: 1rem; height: 1rem; border-width: 2px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .cart-toggle-btn, .pending-toggle-btn {
+            position: fixed; bottom: 2rem; z-index: 30;
+            background: #ffd000; color: #1a1a1a; padding: 1rem; border-radius: 50%;
+            box-shadow: 0 4px 15px rgba(255, 208, 0, 0.4); transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .cart-toggle-btn:hover, .pending-toggle-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 25px rgba(255, 208, 0, 0.5);
+        }
+        .cart-toggle-btn .badge, .pending-toggle-btn .badge {
+            position: absolute; top: -5px; right: -5px; background: #7a111a; color: white;
+            font-size: 10px; font-weight: bold; min-width: 20px; height: 20px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; border: 2px solid white;
+        }
+        .cart-toggle-btn { right: 2rem; }
+        .pending-toggle-btn { left: 2rem; display: none; }
+        @media (max-width: 1023px) { .cart-toggle-btn { display: flex; } }
+        @media (max-width: 1023px) { .pending-toggle-btn { display: flex; } }
+        @media (min-width: 1024px) {
+            .cart-toggle-btn { display: none; }
+            .pending-toggle-btn { display: none; }
+        }
+
+        .header-container { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; }
+        .header-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex: 1; }
+        .header-right { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
+        @media (max-width: 640px) {
+            .header-container { gap: 0.5rem; min-height: 3rem; }
+            .header-left .title-text h1 { font-size: 0.85rem; }
+            .header-left .title-text p { font-size: 0.6rem; }
+            .header-right { gap: 0.15rem; }
+            .header-right .user-info { display: none; }
+            .header-right .divider { display: none; }
+            .header-right .search-desktop { display: none; }
+            .header-right .search-mobile { display: flex; }
+        }
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .header-container { gap: 0.5rem; min-height: 3.25rem; }
+            .header-left .title-text h1 { font-size: 0.95rem; }
+            .header-left .title-text p { font-size: 0.65rem; }
+            .header-right { gap: 0.35rem; }
+            .header-right .user-info .name { font-size: 0.8rem; }
+            .header-right .user-info .role { font-size: 0.65rem; }
+        }
+        @media (min-width: 1025px) {
+            .header-container { min-height: 4rem; }
+            .header-left .title-text h1 { font-size: 1.25rem; }
+            .header-left .title-text p { font-size: 0.875rem; }
+            .header-right { gap: 0.75rem; }
+            .header-right .search-mobile { display: none !important; }
+        }
+        .mobile-menu-btn { display: none; padding: 0.5rem; border-radius: 0.5rem; transition: all 0.2s; background: transparent; border: none; cursor: pointer; }
+        .mobile-menu-btn:hover { background: #f3f4f6; }
+        @media (max-width: 767px) { .mobile-menu-btn { display: flex; align-items: center; justify-content: center; } }
+        .desktop-cart-btn { display: flex; }
+        @media (max-width: 1023px) { .desktop-cart-btn { display: none; } }
+
+        .dropdown-menu { display: none; position: absolute; right: 0; top: 100%; min-width: 200px; background: white; border-radius: 0.75rem; box-shadow: 0 10px 40px rgba(0,0,0,0.15); padding: 0.5rem; z-index: 100; margin-top: 0.5rem; border: 1px solid #f0f0f0; }
+        .dropdown-menu.show { display: block; animation: slideDown 0.2s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-item { padding: 0.6rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: #374151; }
+        .dropdown-item:hover { background: #f3f4f6; }
+        .dropdown-item i { width: 1.25rem; color: #6b7280; }
+        .dropdown-divider { height: 1px; background: #e5e7eb; margin: 0.3rem 0; }
+        .notification-item { padding: 0.75rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; border-bottom: 1px solid #f3f4f6; }
+        .notification-item:hover { background: #f9fafb; }
+        .notification-item:last-child { border-bottom: none; }
+
+        .option-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 60; justify-content: center; align-items: center; padding: 1rem; }
+        .option-modal-overlay.active { display: flex; }
+        .option-modal-box { background: white; border-radius: 1.5rem; max-width: 500px; width: 100%; padding: 1.5rem; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: modalFade 0.3s ease; max-height: 90vh; overflow-y: auto; }
+        @keyframes modalFade { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .option-modal-box h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; color: #1a1a1a; }
+        .option-modal-box label { display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem; }
+        .option-modal-box .option-group { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+        .option-modal-box .option-btn { padding: 0.75rem 1rem; border: 2px solid #e5e7eb; border-radius: 0.75rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: all 0.2s; background: white; }
+        .option-modal-box .option-btn:hover { border-color: #ffd000; background: #fff8e1; }
+        .option-modal-box .option-btn.selected { border-color: #ffd000; background: #fff8e1; }
+        .option-modal-box .option-btn .price { font-weight: bold; color: #7a111a; }
+        .option-modal-box .service-type { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+        .option-modal-box .service-type button { flex: 1; padding: 0.5rem; border: 2px solid #e5e7eb; border-radius: 0.5rem; background: white; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+        .option-modal-box .service-type button.selected { border-color: #ffd000; background: #fff8e1; }
+        .option-modal-box .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
+        .option-modal-box .modal-actions button { padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; border: none; cursor: pointer; transition: all 0.2s; }
+        .option-modal-box .modal-actions .btn-cancel { background: #f3f4f6; color: #374151; }
+        .option-modal-box .modal-actions .btn-cancel:hover { background: #e5e7eb; }
+        .option-modal-box .modal-actions .btn-add { background: #ffd000; color: #1a1a1a; }
+        .option-modal-box .modal-actions .btn-add:hover { background: #e6b800; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="bg-yum-bg h-screen overflow-hidden font-sans text-gray-800 flex">
+
+<!-- Toast -->
+<div id="toast" class="toast">
+    <i class="fa-regular fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Item added to cart!</span>
+</div>
+
+<!-- Cart Overlay -->
+<div id="cartOverlay" class="cart-overlay" onclick="window.toggleCart()"></div>
+<!-- Pending Orders Overlay -->
+<div id="pendingOverlay" class="pending-overlay" onclick="window.togglePendingOrders()"></div>
+
+<!-- Floating Cart Button -->
+<button id="cartToggleBtn" class="cart-toggle-btn" onclick="window.toggleCart()">
+    <i class="fa-solid fa-cart-shopping text-xl"></i>
+    <span class="badge" id="floatingCartBadge">0</span>
+</button>
+
+<!-- Floating Pending Orders Button -->
+<button id="pendingToggleBtn" class="pending-toggle-btn" onclick="window.togglePendingOrders()">
+    <i class="fa-regular fa-clock text-xl"></i>
+    <span class="badge" id="floatingPendingBadge">0</span>
+</button>
+
+<!-- Option Selection Modal -->
+<div id="optionModal" class="option-modal-overlay">
+    <div class="option-modal-box">
+        <h2 id="optionModalTitle">Select Option</h2>
+        <div id="optionModalBody"><!-- Options rendered here --></div>
+        <div class="service-type" id="serviceTypeGroup">
+            <button class="selected" data-service="dinein">Dine In</button>
+            <button data-service="takeaway">Takeaway</button>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel" id="optionModalCancel">Cancel</button>
+            <button class="btn-add" id="optionModalAdd">Add to Cart</button>
+        </div>
+    </div>
+</div>
+
+<!-- Cart Sidebar -->
+<div id="cartSidebar" class="cart-sidebar flex flex-col">
+    <div class="p-3 sm:p-4 md:p-6 border-b border-gray-100 flex justify-between items-center shrink-0">
+        <h2 class="text-base sm:text-lg md:text-xl font-bold text-gray-900">Current Sale</h2>
+        <div class="flex items-center gap-1.5">
+            <button onclick="window.clearCart()" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition-colors">
+                <i class="fa-regular fa-trash-can text-xs sm:text-sm"></i>
+            </button>
+            <button onclick="window.toggleCart()" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark text-sm sm:text-base"></i>
+            </button>
+        </div>
+    </div>
+    <div id="cartItems" class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 no-scrollbar">
+        <div id="emptyCart" class="text-center text-gray-500 py-8 sm:py-12">
+            <i class="fa-regular fa-cart-plus text-3xl sm:text-4xl mb-2 sm:mb-3 block text-gray-300"></i>
+            <p class="font-medium text-sm sm:text-base">Your cart is empty</p>
+            <p class="text-xs sm:text-sm mt-1">Add items to get started</p>
+        </div>
+        <div id="cartItemsList" class="space-y-2 sm:space-y-3" style="display: none;"></div>
+    </div>
+    <div id="cartFooter" class="p-3 sm:p-4 md:p-6 bg-gray-50 border-t border-gray-100 shrink-0" style="display: none;">
+        <!-- Totals -->
+        <div class="space-y-2 sm:space-y-3 mb-3">
+            <div class="flex justify-between items-center text-gray-600">
+                <span class="font-medium text-xs sm:text-sm">Subtotal</span>
+                <span class="font-semibold text-gray-900 text-sm sm:text-base" id="subtotal">GH₵0.00</span>
+            </div>
+            <div class="flex justify-between items-center text-gray-600">
+                <span class="font-medium text-xs sm:text-sm">Discount</span>
+                <div class="flex items-center bg-white border border-gray-200 rounded-md overflow-hidden w-24 sm:w-28 md:w-32">
+                    <input id="discountInput" class="w-full text-right py-1 px-2 text-xs sm:text-sm border-none focus:ring-0 text-gray-900 font-medium" type="number" value="0" min="0" step="1"/>
+                    <span class="bg-gray-100 px-2 py-1 text-xs sm:text-sm font-medium border-l border-gray-200">%</span>
+                </div>
+            </div>
+            <div class="border-t border-gray-200 pt-2 mt-2 flex justify-between items-center">
+                <span class="font-bold text-lg sm:text-xl text-burgundy">Total</span>
+                <span class="font-bold text-xl sm:text-2xl text-burgundy" id="totalAmount">GH₵0.00</span>
+            </div>
+        </div>
+
+        <!-- Customer Details -->
+        <div class="space-y-2 mb-4 border-t border-gray-200 pt-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] sm:text-xs font-medium text-gray-700 mb-0.5">Customer Name</label>
+                    <input id="customerName" class="w-full py-1 px-2 border border-gray-200 rounded-lg focus:ring-yum-yellow focus:border-yum-yellow bg-white text-xs" type="text" placeholder="e.g. John Doe"/>
+                </div>
+                <div>
+                    <label class="block text-[10px] sm:text-xs font-medium text-gray-700 mb-0.5">Phone</label>
+                    <input id="customerPhone" class="w-full py-1 px-2 border border-gray-200 rounded-lg focus:ring-yum-yellow focus:border-yum-yellow bg-white text-xs" type="tel" placeholder="e.g. 0544603124"/>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-[10px] sm:text-xs font-medium text-gray-700 mb-0.5">Payment Status</label>
+                    <div class="grid grid-cols-2 gap-1">
+                        <button class="payment-status-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1 text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors" data-status="paid">
+                            <i class="fa-regular fa-circle-check"></i> Paid
+                        </button>
+                        <button class="payment-status-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1 text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors active" data-status="pending">
+                            <i class="fa-regular fa-clock"></i> Pending
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] sm:text-xs font-medium text-gray-700 mb-0.5">Delivery</label>
+                    <div class="grid grid-cols-2 gap-1">
+                        <button class="delivery-status-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1 text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors" data-status="delivered">
+                            <i class="fa-regular fa-circle-check"></i> Delivered
+                        </button>
+                        <button class="delivery-status-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1 text-[10px] sm:text-xs flex items-center justify-center gap-1 transition-colors active" data-status="pending">
+                            <i class="fa-regular fa-clock"></i> Pending
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Amount Received & Change -->
+        <div class="space-y-2 mb-3">
+            <div>
+                <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Amount Received</label>
+                <div class="flex items-center bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <input id="amountReceived" class="w-full py-1.5 sm:py-2 px-2 sm:px-3 border-none focus:ring-0 text-gray-900 font-medium text-sm sm:text-base" type="number" value="0" min="0" step="0.5"/>
+                    <span class="bg-gray-50 px-2 sm:px-3 py-1.5 sm:py-2 text-gray-500 font-medium border-l border-gray-200 text-xs sm:text-sm">GH₵</span>
+                </div>
+            </div>
+            <div id="changeDisplay" class="bg-green-50 border border-green-200 rounded-lg p-2 flex justify-between items-center" style="display: none;">
+                <span class="font-medium text-green-700 text-xs sm:text-sm">Change</span>
+                <span class="font-bold text-base sm:text-lg text-green-700" id="changeAmount">GH₵0.00</span>
+            </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="mb-3">
+            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">Payment Method</label>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button class="payment-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1.5 sm:py-2 px-1 text-xs sm:text-sm flex flex-col items-center justify-center gap-1 transition-colors" data-method="cash">
+                    <i class="fa-solid fa-money-bill-wave text-sm sm:text-base"></i> Cash
+                </button>
+                <button class="payment-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1.5 sm:py-2 px-1 text-xs sm:text-sm flex flex-col items-center justify-center gap-1 transition-colors" data-method="mobile">
+                    <i class="fa-solid fa-mobile-screen-button text-sm sm:text-base"></i> Mobile Money
+                </button>
+                <button class="payment-btn border border-gray-200 bg-white text-gray-600 font-medium rounded-lg py-1.5 sm:py-2 px-1 text-xs sm:text-sm flex flex-col items-center justify-center gap-1 transition-colors" data-method="other">
+                    <i class="fa-regular fa-credit-card text-sm sm:text-base"></i> Other
+                </button>
+            </div>
+        </div>
+
+        <button id="completeSaleBtn" class="w-full bg-yum-yellow text-gray-900 font-bold text-sm sm:text-base md:text-lg py-2.5 sm:py-3 md:py-4 rounded-xl shadow-md hover:bg-yellow-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="fa-regular fa-circle-check text-base sm:text-xl"></i> Complete Sale
+        </button>
+    </div>
+</div>
+
+<!-- Pending Orders Sidebar -->
+<div id="pendingSidebar" class="pending-sidebar flex flex-col">
+    <div class="p-3 sm:p-4 md:p-6 border-b border-gray-100 flex justify-between items-center shrink-0">
+        <h2 class="text-base sm:text-lg md:text-xl font-bold text-gray-900">Pending Orders</h2>
+        <button onclick="window.togglePendingOrders()" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 flex items-center justify-center transition-colors">
+            <i class="fa-solid fa-xmark text-sm sm:text-base"></i>
+        </button>
+    </div>
+    <div id="pendingOrdersList" class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 space-y-3">
+        <div class="text-center text-gray-500 py-6">
+            <i class="fa-regular fa-spinner fa-spin text-xl mb-2 block"></i>
+            Loading pending orders...
+        </div>
+    </div>
+</div>
+
+<!-- Navigation Component -->
+<div id="nav-container"></div>
+
+<!-- BEGIN: Main Content Area -->
+<main class="flex-1 flex flex-col min-w-0 bg-white overflow-hidden">
+    <header class="border-b border-gray-100 bg-white shrink-0 px-3 sm:px-4 md:px-6 lg:px-8">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                    <i class="fa-solid fa-bars text-lg sm:text-xl text-gray-600"></i>
+                </button>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-yellow-50 rounded-lg flex items-center justify-center text-yum-yellow shrink-0 border border-yellow-100">
+                    <i class="fa-solid fa-file-invoice-dollar text-base sm:text-lg lg:text-2xl"></i>
+                </div>
+                <div class="title-text min-w-0">
+                    <h1 class="font-bold text-gray-900 truncate text-sm sm:text-base lg:text-2xl">New Sale</h1>
+                    <p class="text-gray-500 truncate text-xs sm:text-xs lg:text-sm">Select items and complete the sale</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="search-desktop relative hidden sm:block">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input id="searchInput" class="pl-8 pr-3 py-1.5 border border-gray-200 rounded-lg w-28 md:w-36 lg:w-48 xl:w-64 focus:outline-none focus:ring-2 focus:ring-yum-yellow focus:border-transparent bg-gray-50 text-xs lg:text-sm" placeholder="Search products..." type="text"/>
+                </div>
+                <button class="search-mobile hidden p-1.5 hover:bg-gray-100 rounded-lg transition">
+                    <i class="fa-solid fa-magnifying-glass text-gray-600 text-sm"></i>
+                </button>
+
+                <!-- Notifications -->
+                <div class="relative" id="notificationWrapper">
+                    <button class="relative p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition" id="notificationToggle">
+                        <i class="fa-regular fa-bell text-base sm:text-lg md:text-xl text-gray-600"></i>
+                        <span class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[8px] sm:text-[10px] font-bold min-w-[1rem] sm:min-w-[1.25rem] h-4 sm:h-5 flex items-center justify-center rounded-full border-2 border-white px-0.5 sm:px-1">0</span>
+                    </button>
+                    <div class="dropdown-menu w-64 sm:w-72 md:w-80" id="notificationDropdown">
+                        <div class="flex justify-between items-center px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <span class="font-semibold text-xs sm:text-sm">Notifications</span>
+                            <button class="text-[10px] sm:text-xs text-burgundy hover:underline" id="markAllRead">Mark all read</button>
+                        </div>
+                        <div class="max-h-56 sm:max-h-64 overflow-y-auto" id="notificationList">
+                            <div class="text-center text-gray-500 py-4 text-sm">
+                                <i class="fa-regular fa-bell-slash text-xl block mb-2"></i>
+                                No notifications yet
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-100 p-2">
+                            <button class="w-full text-center text-[10px] sm:text-sm text-burgundy hover:underline font-medium" onclick="window.location.href='online-orders.html'">View all orders</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="desktop-cart-btn relative p-1.5 hover:bg-gray-100 rounded-lg transition" onclick="window.toggleCart()">
+                    <i class="fa-solid fa-cart-shopping text-xl text-gray-600"></i>
+                    <span id="desktopCartBadge" class="absolute -top-1 -right-1 bg-burgundy text-white text-[10px] font-bold min-w-[1.25rem] h-5 flex items-center justify-center rounded-full border-2 border-white px-1">0</span>
+                </button>
+                <button class="desktop-cart-btn relative p-1.5 hover:bg-gray-100 rounded-lg transition ml-1" onclick="window.togglePendingOrders()">
+                    <i class="fa-regular fa-clock text-xl text-gray-600"></i>
+                    <span id="desktopPendingBadge" class="absolute -top-1 -right-1 bg-burgundy text-white text-[10px] font-bold min-w-[1.25rem] h-5 flex items-center justify-center rounded-full border-2 border-white px-1">0</span>
+                </button>
+
+                <div class="divider h-5 sm:h-6 w-px bg-gray-200 hidden sm:block"></div>
+
+                <div class="relative" id="profileWrapper">
+                    <button class="flex items-center gap-1 sm:gap-2 md:gap-3 pl-1 sm:pl-2 md:pl-4 border-l border-gray-200 hover:bg-gray-50 rounded-lg transition p-1" id="profileToggle">
+                        <img alt="User" class="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full object-cover shadow-sm" id="userAvatar" src="https://ui-avatars.com/api/?name=Betty&background=7a111a&color=fff"/>
+                        <div class="user-info hidden sm:block text-left min-w-0">
+                            <p class="font-semibold text-xs sm:text-sm truncate name" id="userDisplayName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 role" id="userRole">Owner</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-[8px] sm:text-xs flex-shrink-0"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profileDropdown">
+                        <div class="px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <p class="font-semibold text-xs sm:text-sm" id="dropdownUserName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 truncate" id="dropdownUserEmail">betty@yumyard.com</p>
+                        </div>
+                        <div class="dropdown-item text-xs sm:text-sm" onclick="window.location.href='settings.html'">
+                            <i class="fa-regular fa-gear"></i> Settings
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item text-red-600 hover:bg-red-50 text-xs sm:text-sm" id="logoutDropdownBtn">
+                            <i class="fa-solid fa-right-from-bracket text-red-600"></i> Logout
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Product Selection Area -->
+    <div class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 no-scrollbar bg-gray-50/50">
+        <!-- Category Tabs -->
+        <div class="flex flex-wrap items-center justify-between mb-4 md:mb-6 gap-2">
+            <div class="flex flex-wrap gap-1.5 sm:gap-2" id="categoryTabs">
+                <button class="category-btn active px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-full bg-yum-yellow text-gray-900 font-semibold shadow-sm border border-transparent text-xs sm:text-sm" data-category="all">All</button>
+                <button class="category-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 font-medium text-xs sm:text-sm" data-category="attieke">Attieke</button>
+                <button class="category-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 font-medium text-xs sm:text-sm" data-category="banku">Banku</button>
+                <button class="category-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 font-medium text-xs sm:text-sm" data-category="drinks">Drinks</button>
+                <button class="category-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 font-medium text-xs sm:text-sm" data-category="extras">Extras</button>
+            </div>
+            <button class="p-1.5 sm:p-2 border border-gray-200 rounded-lg bg-white text-gray-600 hover:bg-gray-50 transition">
+                <i class="fa-solid fa-sliders-h text-xs sm:text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Products Grid -->
+        <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6 pb-8">
+            <div class="col-span-full flex flex-col items-center justify-center py-12 sm:py-16">
+                <div class="loader-spinner"></div>
+                <p class="text-gray-500 mt-3 sm:mt-4 text-xs sm:text-sm">Loading products...</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===== External JavaScript ===== -->
+<script src="js/nav.js" defer></script>
+
+<script type="module">
+    import { initRoleNav } from './js/role-nav.js';
+    import { auth, db } from './js/firebase-config.js';
+    import { initNewSale } from './js/new-sale.js';
+    import { initAutoLogout } from './js/auto-logout.js';
+
+    initRoleNav(auth, db);
+    initAutoLogout();
+
+    fetch('nav.html')
+        .then(response => response.text())
+        .then(data => {
+            document.getElementById('nav-container').innerHTML = data;
+            if (window._highlightNav) window._highlightNav();
+            if (window._yumReapplyNav) window._yumReapplyNav();
+            const overlay = document.getElementById('mobileNavOverlay');
+            if (overlay) {
+                overlay.removeEventListener('click', window.toggleMobileNav);
+                overlay.addEventListener('click', window.toggleMobileNav);
+            }
+        })
+        .catch(error => console.error('Error loading navigation:', error));
+
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.toggleMobileNav === 'function') {
+                window.toggleMobileNav();
+            } else {
+                const sidebar = document.getElementById('mobileNavSidebar');
+                const overlay = document.getElementById('mobileNavOverlay');
+                if (sidebar && overlay) {
+                    sidebar.classList.toggle('open');
+                    overlay.classList.toggle('show');
+                    document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+                }
+            }
+        });
+    }
+
+    initNewSale();
+
+    document.getElementById('logoutDropdownBtn')?.addEventListener('click', function() {
+        if (confirm('Are you sure you want to logout?')) {
+            window.handleLogout();
+        }
+    });
+
+    console.log('✅ New Sale page ready with external JS');
+</script>
+</body>
+</html>

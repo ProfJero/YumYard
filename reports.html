@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Yum Yard - Reports</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        burgundy: '#6B0F1A',
+                        'burgundy-dark': '#4A0A12',
+                        'yum-yellow': '#FACC15',
+                        'yum-bg': '#F8FAFC',
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* (styles unchanged – keep your existing CSS) */
+        body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .header-container {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex: 1; }
+        .header-right { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
+        @media (max-width: 640px) {
+            .header-container { gap: 0.5rem; min-height: 3rem; }
+            .header-left .title-text h1 { font-size: 0.85rem; }
+            .header-left .title-text p { font-size: 0.6rem; }
+            .header-right { gap: 0.15rem; }
+            .header-right .user-info { display: none; }
+            .header-right .divider { display: none; }
+            .header-right .search-desktop { display: none; }
+            .header-right .search-mobile { display: flex; }
+        }
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .header-container { gap: 0.5rem; min-height: 3.25rem; }
+            .header-left .title-text h1 { font-size: 0.95rem; }
+            .header-left .title-text p { font-size: 0.65rem; }
+            .header-right { gap: 0.35rem; }
+            .header-right .user-info .name { font-size: 0.8rem; }
+            .header-right .user-info .role { font-size: 0.65rem; }
+        }
+        @media (min-width: 1025px) {
+            .header-container { min-height: 4rem; }
+            .header-left .title-text h1 { font-size: 1.25rem; }
+            .header-left .title-text p { font-size: 0.875rem; }
+            .header-right { gap: 0.75rem; }
+            .header-right .search-mobile { display: none !important; }
+        }
+        .mobile-menu-btn {
+            display: none; padding: 0.5rem; border-radius: 0.5rem; transition: all 0.2s;
+            background: transparent; border: none; cursor: pointer;
+        }
+        .mobile-menu-btn:hover { background: #f3f4f6; }
+        @media (max-width: 767px) { .mobile-menu-btn { display: flex; align-items: center; justify-content: center; } }
+        .toast {
+            position: fixed; bottom: 2rem; right: 1rem; left: 1rem; z-index: 999;
+            background: #1e293b; color: white; padding: 0.75rem 1.5rem; border-radius: 2rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 0.75rem;
+            transform: translateY(150%); transition: transform 0.3s ease; max-width: 400px; margin: 0 auto;
+        }
+        @media (min-width: 640px) { .toast { right: 2rem; left: auto; } }
+        .toast.show { transform: translateY(0); }
+        .loader-spinner {
+            display: inline-block; width: 1.5rem; height: 1.5rem;
+            border: 3px solid rgba(0,0,0,0.1); border-radius: 50%; border-top-color: #6B0F1A;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03); }
+        .filter-btn.active { background-color: #FACC15; color: #1a1a1a; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .chart-container { position: relative; height: 200px; width: 100%; }
+        @media (min-width: 768px) { .chart-container { height: 250px; } }
+
+        /* Dropdown styles */
+        .dropdown-menu {
+            display: none; position: absolute; right: 0; top: 100%; min-width: 200px;
+            background: white; border-radius: 0.75rem; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 0.5rem; z-index: 100; margin-top: 0.5rem; border: 1px solid #f0f0f0;
+        }
+        .dropdown-menu.show { display: block; animation: slideDown 0.2s ease; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dropdown-item { padding: 0.6rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: #374151; }
+        .dropdown-item:hover { background: #f3f4f6; }
+        .dropdown-item i { width: 1.25rem; color: #6b7280; }
+        .dropdown-divider { height: 1px; background: #e5e7eb; margin: 0.3rem 0; }
+        .notification-item { padding: 0.75rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; border-bottom: 1px solid #f3f4f6; }
+        .notification-item:hover { background: #f9fafb; }
+        .notification-item:last-child { border-bottom: none; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="bg-yum-bg h-screen overflow-hidden font-sans text-gray-800 flex">
+
+<!-- Toast Notification -->
+<div id="toast" class="toast">
+    <i class="fa-regular fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Action completed!</span>
+</div>
+
+<!-- Navigation Component -->
+<div id="nav-container"></div>
+
+<!-- BEGIN: Main Content -->
+<main class="flex-1 flex flex-col min-w-0 bg-white overflow-hidden">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-gray-100 shrink-0 px-3 sm:px-4 md:px-6 lg:px-8">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                    <i class="fa-solid fa-bars text-lg sm:text-xl text-gray-600"></i>
+                </button>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-yellow-50 rounded-lg flex items-center justify-center text-yum-yellow shrink-0 border border-yellow-100">
+                    <i class="fa-solid fa-chart-line text-base sm:text-lg lg:text-2xl"></i>
+                </div>
+                <div class="title-text min-w-0">
+                    <h1 class="font-bold text-gray-900 truncate text-sm sm:text-base lg:text-2xl">Reports</h1>
+                    <p class="text-gray-500 truncate text-xs sm:text-xs lg:text-sm">Overview of your business performance</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="search-desktop relative hidden sm:block">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input class="pl-8 pr-3 py-1.5 border border-gray-200 rounded-lg w-28 md:w-36 lg:w-48 xl:w-64 focus:outline-none focus:ring-2 focus:ring-yum-yellow focus:border-transparent bg-gray-50 text-xs lg:text-sm" placeholder="Search..." type="text"/>
+                </div>
+                <button class="search-mobile hidden p-1.5 hover:bg-gray-100 rounded-lg transition">
+                    <i class="fa-solid fa-magnifying-glass text-gray-600 text-sm"></i>
+                </button>
+
+                <!-- Notifications -->
+                <div class="relative" id="notificationWrapper">
+                    <button class="relative p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition" id="notificationToggle">
+                        <i class="fa-regular fa-bell text-base sm:text-lg md:text-xl text-gray-600"></i>
+                        <span class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[8px] sm:text-[10px] font-bold min-w-[1rem] sm:min-w-[1.25rem] h-4 sm:h-5 flex items-center justify-center rounded-full border-2 border-white px-0.5 sm:px-1">3</span>
+                    </button>
+                    <div class="dropdown-menu w-64 sm:w-72 md:w-80" id="notificationDropdown">
+                        <div class="flex justify-between items-center px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <span class="font-semibold text-xs sm:text-sm">Notifications</span>
+                            <button class="text-[10px] sm:text-xs text-burgundy hover:underline">Mark all read</button>
+                        </div>
+                        <div class="max-h-56 sm:max-h-64 overflow-y-auto">
+                            <div class="notification-item">
+                                <div class="flex items-start gap-2 sm:gap-3">
+                                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-green-100 flex items-center justify-center text-green-600 flex-shrink-0">
+                                        <i class="fa-solid fa-cart-plus text-[10px] sm:text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs sm:text-sm font-medium truncate">New sale order #1234</p>
+                                        <p class="text-[10px] sm:text-xs text-gray-500">2 minutes ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <div class="flex items-start gap-2 sm:gap-3">
+                                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-red-100 flex items-center justify-center text-red-600 flex-shrink-0">
+                                        <i class="fa-solid fa-triangle-exclamation text-[10px] sm:text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs sm:text-sm font-medium truncate">Low stock alert: Eggs</p>
+                                        <p class="text-[10px] sm:text-xs text-gray-500">15 minutes ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <div class="flex items-start gap-2 sm:gap-3">
+                                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                        <i class="fa-solid fa-user-plus text-[10px] sm:text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs sm:text-sm font-medium truncate">New staff account created</p>
+                                        <p class="text-[10px] sm:text-xs text-gray-500">1 hour ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-100 p-2">
+                            <button class="w-full text-center text-[10px] sm:text-sm text-burgundy hover:underline font-medium">View all notifications</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider h-5 sm:h-6 w-px bg-gray-200 hidden sm:block"></div>
+
+                <!-- User Profile -->
+                <div class="relative" id="profileWrapper">
+                    <button class="flex items-center gap-1 sm:gap-2 md:gap-3 pl-1 sm:pl-2 md:pl-4 border-l border-gray-200 hover:bg-gray-50 rounded-lg transition p-1" id="profileToggle">
+                        <img alt="User" class="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full object-cover shadow-sm" id="userAvatar" src="https://ui-avatars.com/api/?name=Betty&background=6B0F1A&color=fff"/>
+                        <div class="user-info hidden sm:block text-left min-w-0">
+                            <p class="font-semibold text-xs sm:text-sm truncate name" id="userDisplayName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 role" id="userRole">Owner</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-[8px] sm:text-xs flex-shrink-0"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profileDropdown">
+                        <div class="px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <p class="font-semibold text-xs sm:text-sm" id="dropdownUserName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 truncate" id="dropdownUserEmail">betty@yumyard.com</p>
+                        </div>
+                        <div class="dropdown-item text-xs sm:text-sm" onclick="window.location.href='settings.html'">
+                            <i class="fa-regular fa-gear"></i> Settings
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item text-red-600 hover:bg-red-50 text-xs sm:text-sm" id="logoutDropdownBtn">
+                            <i class="fa-solid fa-right-from-bracket text-red-600"></i> Logout
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <div class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 no-scrollbar">
+        <div class="max-w-7xl mx-auto space-y-4 md:space-y-6">
+            <!-- Action Bar -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="flex flex-wrap gap-1 bg-white rounded-lg p-1 border border-gray-200 shadow-sm text-sm font-medium">
+                    <button class="filter-btn active px-3 py-1.5 rounded-md transition-colors" data-period="today">Today</button>
+                    <button class="filter-btn px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 transition-colors" data-period="week">This Week</button>
+                    <button class="filter-btn px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 transition-colors" data-period="month">This Month</button>
+                    <button class="filter-btn px-3 py-1.5 rounded-md text-gray-600 hover:bg-gray-50 transition-colors flex items-center gap-1 border-l border-gray-100 ml-1 pl-3" data-period="custom">
+                        <i class="fa-regular fa-calendar text-xs"></i> Custom
+                    </button>
+                </div>
+                <button onclick="window.exportReport()" class="flex items-center gap-2 bg-yum-yellow hover:bg-yellow-400 text-gray-900 px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors text-sm">
+                    <i class="fa-solid fa-download text-sm"></i> Export Report
+                </button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+                <div class="bg-yellow-50/50 rounded-xl p-4 border border-yellow-100 card-shadow flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-yum-yellow flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-medium mb-0.5">Total Sales</p>
+                        <h3 class="text-lg font-bold text-gray-900" id="totalSales">GH₵0.00</h3>
+                        <div class="flex items-center text-xs">
+                            <span class="text-green-600 font-medium flex items-center gap-0.5" id="salesChange">
+                                <i class="fa-solid fa-arrow-up text-[10px]"></i> 0%
+                            </span>
+                            <span class="text-gray-400 ml-1">vs previous</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-red-50/50 rounded-xl p-4 border border-red-100 card-shadow flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-red-500 flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-medium mb-0.5">Total Orders</p>
+                        <h3 class="text-lg font-bold text-gray-900" id="totalOrders">0</h3>
+                        <div class="flex items-center text-xs">
+                            <span class="text-green-600 font-medium flex items-center gap-0.5" id="ordersChange">
+                                <i class="fa-solid fa-arrow-up text-[10px]"></i> 0%
+                            </span>
+                            <span class="text-gray-400 ml-1">vs previous</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-green-50/50 rounded-xl p-4 border border-green-100 card-shadow flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+                        <i class="fa-solid fa-box"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-medium mb-0.5">Product Costs</p>
+                        <h3 class="text-lg font-bold text-gray-900" id="productCosts">GH₵0.00</h3>
+                        <div class="flex items-center text-xs">
+                            <span class="text-green-600 font-medium flex items-center gap-0.5" id="costsChange">
+                                <i class="fa-solid fa-arrow-down text-[10px]"></i> 0%
+                            </span>
+                            <span class="text-gray-400 ml-1">vs previous</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-orange-50/50 rounded-xl p-4 border border-orange-100 card-shadow flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-orange-500 flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-medium mb-0.5">Expenses</p>
+                        <h3 class="text-lg font-bold text-gray-900" id="totalExpenses">GH₵0.00</h3>
+                        <div class="flex items-center text-xs">
+                            <span class="text-red-500 font-medium flex items-center gap-0.5" id="expensesChange">
+                                <i class="fa-solid fa-arrow-up text-[10px]"></i> 0%
+                            </span>
+                            <span class="text-gray-400 ml-1">vs previous</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-purple-50/50 rounded-xl p-4 border border-purple-100 card-shadow flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center flex-shrink-0 text-white shadow-sm">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500 font-medium mb-0.5">Estimated Profit</p>
+                        <h3 class="text-lg font-bold text-gray-900" id="estimatedProfit">GH₵0.00</h3>
+                        <div class="flex items-center text-xs">
+                            <span class="text-green-600 font-medium flex items-center gap-0.5" id="profitChange">
+                                <i class="fa-solid fa-arrow-up text-[10px]"></i> 0%
+                            </span>
+                            <span class="text-gray-400 ml-1">vs previous</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+                <!-- Sales Overview Chart -->
+                <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 card-shadow p-4 md:p-6 flex flex-col">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                        <h2 class="text-base font-bold text-gray-900">Sales Overview</h2>
+                        <select id="chartPeriod" class="bg-gray-50 border-gray-200 text-sm rounded-md py-1 pl-3 pr-8 focus:ring-yum-yellow focus:border-yum-yellow text-gray-600">
+                            <option value="daily">Daily</option>
+                            <option value="weekly" selected>Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                    <div class="flex flex-wrap justify-between items-end mt-4 pt-4 border-t border-gray-50 gap-2">
+                        <div>
+                            <p class="text-xs text-gray-500 mb-0.5">Total Sales</p>
+                            <p class="text-xl font-bold text-yum-yellow" id="chartTotalSales">GH₵0.00</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-500 mb-0.5">Average Daily</p>
+                            <p class="text-sm font-bold text-gray-900" id="chartAvgSales">GH₵0.00</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Best-Selling Items -->
+                <div class="bg-white rounded-xl border border-gray-200 card-shadow p-4 md:p-6 flex flex-col">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-base font-bold text-gray-900">Best-Selling Items</h2>
+                        <select id="topItemsLimit" class="bg-gray-50 border-gray-200 text-sm rounded-md py-1 pl-3 pr-8 focus:ring-yum-yellow focus:border-yum-yellow text-gray-600">
+                            <option value="5">Top 5</option>
+                            <option value="10">Top 10</option>
+                        </select>
+                    </div>
+                    <div id="bestSellingItems" class="flex-1 space-y-3">
+                        <div class="text-center text-gray-500 py-4">
+                            <i class="fa-regular fa-spinner fa-spin text-xl mb-2 block"></i>
+                            Loading...
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mt-4 pt-4 border-t border-gray-50">
+                        <span class="text-xs text-gray-500">Total Items Sold</span>
+                        <span class="text-sm font-bold text-gray-900" id="totalItemsSold">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Second Row: Payment Methods & Profit Overview -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+                <!-- Payment Methods -->
+                <div class="bg-white rounded-xl border border-gray-200 card-shadow p-4 md:p-6 flex flex-col">
+                    <h2 class="text-base font-bold text-gray-900 mb-4">Payment Methods</h2>
+                    <div class="flex-1 flex flex-col items-center justify-center">
+                        <div class="relative w-36 h-36 md:w-40 md:h-40 rounded-full flex items-center justify-center mb-4" id="paymentDonut">
+                            <div class="w-24 h-24 md:w-28 md:h-28 bg-white rounded-full flex flex-col items-center justify-center shadow-inner">
+                                <span class="text-lg font-bold text-gray-900" id="paymentTotal">GH₵0</span>
+                                <span class="text-[10px] text-gray-500">Total</span>
+                            </div>
+                        </div>
+                        <div id="paymentLegend" class="w-full space-y-2">
+                            <div class="text-center text-gray-500 text-sm">No payment data</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profit Overview -->
+                <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 card-shadow p-4 md:p-6">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+                        <h2 class="text-base font-bold text-gray-900">Profit Overview</h2>
+                        <div class="bg-green-100 text-green-700 text-xs font-semibold px-2 py-1 rounded flex items-center gap-1">
+                            <i class="fa-solid fa-arrow-up text-[10px]"></i>
+                            <span id="profitMarginLabel">0% vs previous</span>
+                        </div>
+                    </div>
+                    <!-- Calculation Row -->
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+                        <div class="bg-gray-50 rounded-lg p-3 border border-gray-100">
+                            <p class="text-xs text-gray-500 font-medium">Revenue</p>
+                            <p class="text-base font-bold text-gray-900" id="profitRevenue">GH₵0.00</p>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-3 border border-red-100">
+                            <p class="text-xs text-gray-500 font-medium">Product Costs</p>
+                            <p class="text-base font-bold text-gray-900" id="profitCosts">GH₵0.00</p>
+                        </div>
+                        <div class="bg-orange-50 rounded-lg p-3 border border-orange-100">
+                            <p class="text-xs text-gray-500 font-medium">Expenses</p>
+                            <p class="text-base font-bold text-gray-900" id="profitExpenses">GH₵0.00</p>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-3 border border-green-200 shadow-sm relative">
+                            <div class="absolute left-0 top-0 bottom-0 w-1 bg-green-500 rounded-l"></div>
+                            <p class="text-xs text-gray-500 font-medium">Net Profit</p>
+                            <p class="text-base font-bold text-green-700" id="profitNet">GH₵0.00</p>
+                        </div>
+                    </div>
+                    <!-- Profit Margin Bar -->
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm text-gray-600 font-medium whitespace-nowrap">Margin: <span class="text-green-600 font-bold" id="profitMargin">0%</span></span>
+                        <div class="flex-1 bg-gray-100 h-2 rounded-full overflow-hidden">
+                            <div class="bg-green-600 h-full rounded-full transition-all duration-700" id="profitBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===== External JavaScript ===== -->
+<script src="js/nav.js" defer></script>
+
+<script type="module">
+    // ============================================================
+    // IMPORTS
+    // ============================================================
+    import { initRoleNav } from './js/role-nav.js';
+    import { auth, db } from './js/firebase-config.js';
+    import { initReports } from './js/reports.js';
+
+    // ============================================================
+    // INIT ROLE NAV (updates header and nav visibility)
+    // ============================================================
+    initRoleNav(auth, db);
+
+    // ============================================================
+    // LOAD NAVIGATION
+    // ============================================================
+    fetch('nav.html')
+        .then(response => response.text())
+        .then(data => {
+            document.getElementById('nav-container').innerHTML = data;
+
+            // Re-apply highlight and role visibility
+            if (window._highlightNav) window._highlightNav();
+            if (window._yumReapplyNav) window._yumReapplyNav();
+
+            // Attach overlay click to close mobile nav
+            const overlay = document.getElementById('mobileNavOverlay');
+            if (overlay) {
+                overlay.removeEventListener('click', window.toggleMobileNav);
+                overlay.addEventListener('click', window.toggleMobileNav);
+            }
+        })
+        .catch(error => console.error('Error loading navigation:', error));
+
+    // ============================================================
+    // MOBILE MENU BUTTON
+    // ============================================================
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.toggleMobileNav === 'function') {
+                window.toggleMobileNav();
+            } else {
+                const sidebar = document.getElementById('mobileNavSidebar');
+                const overlay = document.getElementById('mobileNavOverlay');
+                if (sidebar && overlay) {
+                    sidebar.classList.toggle('open');
+                    overlay.classList.toggle('show');
+                    document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+                }
+            }
+        });
+    }
+
+    // ============================================================
+    // INIT REPORTS LOGIC
+    // ============================================================
+    initReports();
+
+    console.log('✅ Reports page ready with external JS');
+</script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Yum Yard - Sale Details</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        burgundy: '#7a111a',
+                        'burgundy-dark': '#5a0c13',
+                        'yum-yellow': '#ffd000',
+                        'yum-bg': '#f5f7fa',
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f5f7fa; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .badge-completed { background-color: #dcfce7; color: #16a34a; }
+        .badge-cancelled { background-color: #fee2e2; color: #dc2626; }
+        .badge-pending { background-color: #fef3c7; color: #d97706; }
+        .badge-cash { background-color: #fef9c3; color: #854d0e; }
+        .badge-momo { background-color: #f3e8ff; color: #6b21a8; }
+        .badge-card { background-color: #dbeafe; color: #1d4ed8; }
+        .receipt-edge {
+            position: relative;
+            background: white;
+        }
+        .receipt-edge::after {
+            content: "";
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 10px;
+            background-size: 20px 20px;
+            background-image:
+                linear-gradient(135deg, white 25%, transparent 25%),
+                linear-gradient(225deg, white 25%, transparent 25%);
+            background-position: 0 0;
+            border-radius: 0 0 10px 10px;
+        }
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            min-height: 3.5rem;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 0;
+            flex: 1;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            flex-shrink: 0;
+        }
+        @media (max-width: 640px) {
+            .header-container { gap: 0.5rem; min-height: 3rem; }
+            .header-left .title-text h1 { font-size: 0.85rem; }
+            .header-left .title-text p { font-size: 0.6rem; }
+            .header-right { gap: 0.15rem; }
+            .header-right .user-info { display: none; }
+            .header-right .divider { display: none; }
+            .header-right .search-desktop { display: none; }
+            .header-right .search-mobile { display: flex; }
+        }
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .header-container { gap: 0.5rem; min-height: 3.25rem; }
+            .header-left .title-text h1 { font-size: 0.95rem; }
+            .header-left .title-text p { font-size: 0.65rem; }
+            .header-right { gap: 0.35rem; }
+            .header-right .user-info .name { font-size: 0.8rem; }
+            .header-right .user-info .role { font-size: 0.65rem; }
+        }
+        @media (min-width: 1025px) {
+            .header-container { min-height: 4rem; }
+            .header-left .title-text h1 { font-size: 1.25rem; }
+            .header-left .title-text p { font-size: 0.875rem; }
+            .header-right { gap: 0.75rem; }
+            .header-right .search-mobile { display: none !important; }
+        }
+        .mobile-menu-btn {
+            display: none; padding: 0.5rem; border-radius: 0.5rem; transition: all 0.2s;
+            background: transparent; border: none; cursor: pointer;
+        }
+        .mobile-menu-btn:hover { background: #f3f4f6; }
+        @media (max-width: 767px) { .mobile-menu-btn { display: flex; align-items: center; justify-content: center; } }
+        .toast {
+            position: fixed; bottom: 2rem; right: 1rem; left: 1rem; z-index: 999;
+            background: #1e293b; color: white; padding: 0.75rem 1.5rem; border-radius: 2rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 0.75rem;
+            transform: translateY(150%); transition: transform 0.3s ease; max-width: 400px; margin: 0 auto;
+        }
+        @media (min-width: 640px) { .toast { right: 2rem; left: auto; } }
+        .toast.show { transform: translateY(0); }
+        .loader-spinner {
+            display: inline-block; width: 1.5rem; height: 1.5rem;
+            border: 3px solid rgba(0,0,0,0.1); border-radius: 50%; border-top-color: #7a111a;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 1024px) {
+            .details-grid { grid-template-columns: 1fr; }
+            .receipt-section { order: 2; }
+            .info-section { order: 1; }
+        }
+
+        /* Dropdown styles */
+        .dropdown-menu {
+            display: none; position: absolute; right: 0; top: 100%; min-width: 200px;
+            background: white; border-radius: 0.75rem; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 0.5rem; z-index: 100; margin-top: 0.5rem; border: 1px solid #f0f0f0;
+        }
+        .dropdown-menu.show { display: block; animation: slideDown 0.2s ease; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dropdown-item { padding: 0.6rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: #374151; }
+        .dropdown-item:hover { background: #f3f4f6; }
+        .dropdown-item i { width: 1.25rem; color: #6b7280; }
+        .dropdown-divider { height: 1px; background: #e5e7eb; margin: 0.3rem 0; }
+        .notification-item { padding: 0.75rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; border-bottom: 1px solid #f3f4f6; }
+        .notification-item:hover { background: #f9fafb; }
+        .notification-item:last-child { border-bottom: none; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="bg-yum-bg h-screen overflow-hidden font-sans text-gray-800 flex">
+
+<!-- Toast Notification -->
+<div id="toast" class="toast">
+    <i class="fa-regular fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Action completed!</span>
+</div>
+
+<!-- Navigation Component -->
+<div id="nav-container"></div>
+
+<!-- BEGIN: Main Content -->
+<main class="flex-1 flex flex-col min-w-0 bg-white overflow-hidden">
+    <header class="border-b border-gray-100 bg-white shrink-0 px-3 sm:px-4 md:px-6 lg:px-8">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                    <i class="fa-solid fa-bars text-lg sm:text-xl text-gray-600"></i>
+                </button>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-yellow-50 rounded-lg flex items-center justify-center text-yum-yellow shrink-0 border border-yellow-100">
+                    <i class="fa-solid fa-file-invoice text-base sm:text-lg lg:text-2xl"></i>
+                </div>
+                <div class="title-text min-w-0">
+                    <h1 class="font-bold text-gray-900 truncate text-sm sm:text-base lg:text-2xl">Sale Details</h1>
+                    <p class="text-gray-500 truncate text-xs sm:text-xs lg:text-sm" id="saleTitle">View sale details</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="search-desktop relative hidden sm:block">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input class="pl-8 pr-3 py-1.5 border border-gray-200 rounded-lg w-28 md:w-36 lg:w-48 xl:w-64 focus:outline-none focus:ring-2 focus:ring-yum-yellow focus:border-transparent bg-gray-50 text-xs lg:text-sm" placeholder="Search..." type="text"/>
+                </div>
+                <button class="search-mobile hidden p-1.5 hover:bg-gray-100 rounded-lg transition">
+                    <i class="fa-solid fa-magnifying-glass text-gray-600 text-sm"></i>
+                </button>
+
+                <!-- Notifications -->
+                <div class="relative" id="notificationWrapper">
+                    <button class="relative p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition" id="notificationToggle">
+                        <i class="fa-regular fa-bell text-base sm:text-lg md:text-xl text-gray-600"></i>
+                        <span class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[8px] sm:text-[10px] font-bold min-w-[1rem] sm:min-w-[1.25rem] h-4 sm:h-5 flex items-center justify-center rounded-full border-2 border-white px-0.5 sm:px-1">3</span>
+                    </button>
+                    <div class="dropdown-menu w-64 sm:w-72 md:w-80" id="notificationDropdown">
+                        <div class="flex justify-between items-center px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <span class="font-semibold text-xs sm:text-sm">Notifications</span>
+                            <button class="text-[10px] sm:text-xs text-burgundy hover:underline">Mark all read</button>
+                        </div>
+                        <div class="max-h-56 sm:max-h-64 overflow-y-auto">
+                            <div class="notification-item">
+                                <div class="flex items-start gap-2 sm:gap-3">
+                                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-green-100 flex items-center justify-center text-green-600 flex-shrink-0">
+                                        <i class="fa-solid fa-cart-plus text-[10px] sm:text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs sm:text-sm font-medium truncate">New sale order #1234</p>
+                                        <p class="text-[10px] sm:text-xs text-gray-500">2 minutes ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <div class="flex items-start gap-2 sm:gap-3">
+                                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-red-100 flex items-center justify-center text-red-600 flex-shrink-0">
+                                        <i class="fa-solid fa-triangle-exclamation text-[10px] sm:text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs sm:text-sm font-medium truncate">Low stock alert: Eggs</p>
+                                        <p class="text-[10px] sm:text-xs text-gray-500">15 minutes ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <div class="flex items-start gap-2 sm:gap-3">
+                                    <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                        <i class="fa-solid fa-user-plus text-[10px] sm:text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-xs sm:text-sm font-medium truncate">New staff account created</p>
+                                        <p class="text-[10px] sm:text-xs text-gray-500">1 hour ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-100 p-2">
+                            <button class="w-full text-center text-[10px] sm:text-sm text-burgundy hover:underline font-medium">View all notifications</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider h-5 sm:h-6 w-px bg-gray-200 hidden sm:block"></div>
+
+                <!-- User Profile -->
+                <div class="relative" id="profileWrapper">
+                    <button class="flex items-center gap-1 sm:gap-2 md:gap-3 pl-1 sm:pl-2 md:pl-4 border-l border-gray-200 hover:bg-gray-50 rounded-lg transition p-1" id="profileToggle">
+                        <img alt="User" class="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full object-cover shadow-sm" id="userAvatar" src="https://ui-avatars.com/api/?name=Betty&background=7a111a&color=fff"/>
+                        <div class="user-info hidden sm:block text-left min-w-0">
+                            <p class="font-semibold text-xs sm:text-sm truncate name" id="userDisplayName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 role" id="userRole">Owner</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-[8px] sm:text-xs flex-shrink-0"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profileDropdown">
+                        <div class="px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <p class="font-semibold text-xs sm:text-sm" id="dropdownUserName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 truncate" id="dropdownUserEmail">betty@yumyard.com</p>
+                        </div>
+                        <div class="dropdown-item text-xs sm:text-sm" onclick="window.location.href='settings.html'">
+                            <i class="fa-regular fa-gear"></i> Settings
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item text-red-600 hover:bg-red-50 text-xs sm:text-sm" id="logoutDropdownBtn">
+                            <i class="fa-solid fa-right-from-bracket text-red-600"></i> Logout
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 no-scrollbar">
+        <div id="loadingState" class="flex flex-col items-center justify-center py-16">
+            <div class="loader-spinner"></div>
+            <p class="text-gray-500 mt-4 text-sm">Loading sale details...</p>
+        </div>
+
+        <div id="saleContent" class="hidden">
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6 lg:gap-8 max-w-7xl mx-auto details-grid">
+                <div class="xl:col-span-2 space-y-4 md:space-y-6 info-section">
+                    <section class="bg-white rounded-2xl border border-gray-200 p-4 md:p-6">
+                        <div class="flex flex-wrap justify-between items-center border-b border-gray-100 pb-3 md:pb-4 mb-3 md:mb-4 gap-2">
+                            <h2 class="text-base md:text-xl font-bold text-burgundy" id="saleId">Sale #YY-00125</h2>
+                            <span id="statusBadge" class="px-2 md:px-3 py-1 rounded-full text-xs md:text-sm font-semibold flex items-center gap-1.5 md:gap-2">
+                                <span class="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full" id="statusDot"></span>
+                                <span id="statusText">Completed</span>
+                            </span>
+                        </div>
+                        <div class="space-y-3 md:space-y-4">
+                            <div class="grid grid-cols-3 gap-2 md:gap-4 text-xs md:text-sm">
+                                <div class="text-gray-500 flex items-center gap-1.5 md:gap-2"><i class="fa-regular fa-calendar w-4 md:w-5 text-center"></i> Date & Time</div>
+                                <div class="col-span-2 text-gray-900 font-medium text-xs md:text-sm" id="saleDateTime">10 May 2025, 10:45 AM</div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 md:gap-4 text-xs md:text-sm items-center">
+                                <div class="text-gray-500 flex items-center gap-1.5 md:gap-2"><i class="fa-regular fa-credit-card w-4 md:w-5 text-center"></i> Payment Method</div>
+                                <div class="col-span-2">
+                                    <span class="inline-flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-0.5 md:py-1 rounded-md text-xs md:text-sm font-medium" id="paymentBadge">
+                                        <i class="fa-solid fa-money-bill-wave"></i> <span id="paymentMethod">Cash</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 md:gap-4 text-xs md:text-sm">
+                                <div class="text-gray-500 flex items-center gap-1.5 md:gap-2"><i class="fa-regular fa-user w-4 md:w-5 text-center"></i> Cashier</div>
+                                <div class="col-span-2 text-gray-900 font-medium text-xs md:text-sm" id="cashierName">Betty (Owner)</div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 md:gap-4 text-xs md:text-sm">
+                                <div class="text-gray-500 flex items-center gap-1.5 md:gap-2"><i class="fa-regular fa-envelope w-4 md:w-5 text-center"></i> Customer</div>
+                                <div class="col-span-2 text-gray-900 font-medium text-xs md:text-sm" id="customerEmail">customer@email.com</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="bg-white rounded-2xl border border-gray-200 p-4 md:p-6">
+                        <h3 class="text-base md:text-lg font-bold text-gray-900 mb-3 md:mb-4">Order Summary</h3>
+                        <div class="grid grid-cols-12 gap-2 md:gap-4 text-[10px] md:text-sm font-semibold text-gray-500 border-b border-gray-200 pb-2 md:pb-3 mb-3 md:mb-4">
+                            <div class="col-span-5 md:col-span-6">Item</div>
+                            <div class="col-span-2 text-center">Qty</div>
+                            <div class="col-span-2 text-right">Price</div>
+                            <div class="col-span-3 text-right">Subtotal</div>
+                        </div>
+                        <div id="orderItems" class="space-y-3 md:space-y-4 mb-4 md:mb-6"></div>
+                        <div class="w-full max-w-xs md:max-w-md ml-auto space-y-2 md:space-y-3">
+                            <div class="flex justify-between text-gray-600 text-xs md:text-sm">
+                                <span>Subtotal</span>
+                                <span class="font-medium text-gray-900" id="subtotalAmount">GH₵0.00</span>
+                            </div>
+                            <div class="flex justify-between text-gray-600 text-xs md:text-sm pb-2 md:pb-4 border-b border-gray-200">
+                                <span>Discount</span>
+                                <span class="font-medium text-gray-900" id="discountAmount">GH₵0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1 md:py-2">
+                                <span class="text-base md:text-xl font-bold text-burgundy">Total</span>
+                                <span class="text-lg md:text-2xl font-bold text-burgundy" id="totalAmount">GH₵0.00</span>
+                            </div>
+                            <div class="flex justify-between text-xs md:text-sm text-gray-600 pt-1 md:pt-2">
+                                <span>Amount Received</span>
+                                <span class="font-medium text-gray-900" id="receivedAmount">GH₵0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-green-50 border border-green-200 rounded-lg p-2 md:p-3 mt-1 md:mt-2">
+                                <span class="font-semibold text-green-700 text-xs md:text-sm">Change</span>
+                                <span class="text-base md:text-lg font-bold text-green-700" id="changeAmount">GH₵0.00</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="flex flex-wrap gap-2 md:gap-4 pt-2 md:pt-4">
+                        <button onclick="window.location.href='sales.html'" class="px-4 md:px-6 py-2 md:py-3 bg-white border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors text-xs md:text-sm">
+                            <i class="fa-solid fa-arrow-left"></i> Back to Sales
+                        </button>
+                        <button onclick="window.printReceipt()" class="px-4 md:px-6 py-2 md:py-3 bg-yum-yellow rounded-lg font-bold text-gray-900 hover:bg-yellow-400 flex items-center gap-2 transition-colors shadow-sm text-xs md:text-sm">
+                            <i class="fa-solid fa-print"></i> Print Receipt
+                        </button>
+                        <button onclick="window.downloadReceipt()" class="px-4 md:px-6 py-2 md:py-3 bg-yum-yellow rounded-lg font-bold text-gray-900 hover:bg-yellow-400 flex items-center gap-2 transition-colors shadow-sm text-xs md:text-sm">
+                            <i class="fa-solid fa-download"></i> Download
+                        </button>
+                    </div>
+                </div>
+
+                <div class="xl:col-span-1 receipt-section">
+                    <section class="bg-white rounded-2xl border border-gray-200 p-4 md:p-6 flex flex-col h-full shadow-sm">
+                        <div class="flex justify-between items-center mb-4 md:mb-6 pb-3 md:pb-4 border-b border-dashed border-gray-300">
+                            <h3 class="text-base md:text-lg font-bold text-gray-900">Receipt</h3>
+                            <button onclick="window.expandReceipt()" class="text-gray-400 hover:text-gray-600 p-1 border border-gray-200 rounded">
+                                <i class="fa-solid fa-expand"></i>
+                            </button>
+                        </div>
+                        <div class="bg-gray-50 p-3 md:p-4 lg:p-8 rounded-xl flex-1 flex justify-center items-start overflow-hidden">
+                            <div id="receiptContent" class="receipt-edge bg-white w-full max-w-sm shadow-md rounded-t-xl p-4 md:p-6 lg:p-8 font-mono text-xs md:text-sm text-gray-800"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===== External JavaScript ===== -->
+<script src="js/nav.js" defer></script>
+
+<script type="module">
+    // ============================================================
+    // IMPORTS
+    // ============================================================
+    import { initRoleNav } from './js/role-nav.js';
+    import { auth, db } from './js/firebase-config.js';
+    import { initSaleDetails } from './js/sale-details.js';
+
+    // ============================================================
+    // INIT ROLE NAV (updates header and nav visibility)
+    // ============================================================
+    initRoleNav(auth, db);
+
+    // ============================================================
+    // LOAD NAVIGATION
+    // ============================================================
+    fetch('nav.html')
+        .then(response => response.text())
+        .then(data => {
+            document.getElementById('nav-container').innerHTML = data;
+
+            // Re-apply highlight and role visibility
+            if (window._highlightNav) window._highlightNav();
+            if (window._yumReapplyNav) window._yumReapplyNav();
+
+            // Attach overlay click to close mobile nav
+            const overlay = document.getElementById('mobileNavOverlay');
+            if (overlay) {
+                overlay.removeEventListener('click', window.toggleMobileNav);
+                overlay.addEventListener('click', window.toggleMobileNav);
+            }
+        })
+        .catch(error => console.error('Error loading navigation:', error));
+
+    // ============================================================
+    // MOBILE MENU BUTTON
+    // ============================================================
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.toggleMobileNav === 'function') {
+                window.toggleMobileNav();
+            } else {
+                const sidebar = document.getElementById('mobileNavSidebar');
+                const overlay = document.getElementById('mobileNavOverlay');
+                if (sidebar && overlay) {
+                    sidebar.classList.toggle('open');
+                    overlay.classList.toggle('show');
+                    document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+                }
+            }
+        });
+    }
+
+    // ============================================================
+    // INIT SALE DETAILS LOGIC
+    // ============================================================
+    initSaleDetails();
+
+    console.log('✅ Sale Details page ready with external JS');
+</script>
+</body>
+</html>

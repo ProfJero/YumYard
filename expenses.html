@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Yum Yard - Expenses</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        burgundy: '#7A0016',
+                        'burgundy-dark': '#5a0011',
+                        'yum-yellow': '#FFC107',
+                        'yum-bg': '#F9FAFB',
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* (styles unchanged – keep your existing CSS) */
+        body { font-family: 'Inter', sans-serif; background-color: #F9FAFB; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .badge-ingredients { background-color: #fff3e0; color: #e65100; }
+        .badge-gas { background-color: #fce4ec; color: #c62828; }
+        .badge-packaging { background-color: #f3e5f5; color: #6a1b9a; }
+        .badge-other { background-color: #e8f5e9; color: #2e7d32; }
+        .header-container {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; flex: 1; }
+        .header-right { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; }
+        @media (max-width: 640px) {
+            .header-container { gap: 0.5rem; min-height: 3rem; }
+            .header-left .title-text h1 { font-size: 0.85rem; }
+            .header-left .title-text p { font-size: 0.6rem; }
+            .header-right { gap: 0.15rem; }
+            .header-right .user-info { display: none; }
+            .header-right .divider { display: none; }
+            .header-right .search-desktop { display: none; }
+            .header-right .search-mobile { display: flex; }
+        }
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .header-container { gap: 0.5rem; min-height: 3.25rem; }
+            .header-left .title-text h1 { font-size: 0.95rem; }
+            .header-left .title-text p { font-size: 0.65rem; }
+            .header-right { gap: 0.35rem; }
+            .header-right .user-info .name { font-size: 0.8rem; }
+            .header-right .user-info .role { font-size: 0.65rem; }
+        }
+        @media (min-width: 1025px) {
+            .header-container { min-height: 4rem; }
+            .header-left .title-text h1 { font-size: 1.25rem; }
+            .header-left .title-text p { font-size: 0.875rem; }
+            .header-right { gap: 0.75rem; }
+            .header-right .search-mobile { display: none !important; }
+        }
+        .mobile-menu-btn {
+            display: none; padding: 0.5rem; border-radius: 0.5rem; transition: all 0.2s;
+            background: transparent; border: none; cursor: pointer;
+        }
+        .mobile-menu-btn:hover { background: #f3f4f6; }
+        @media (max-width: 767px) { .mobile-menu-btn { display: flex; align-items: center; justify-content: center; } }
+        .toast {
+            position: fixed; bottom: 2rem; right: 1rem; left: 1rem; z-index: 999;
+            background: #1e293b; color: white; padding: 0.75rem 1.5rem; border-radius: 2rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 0.75rem;
+            transform: translateY(150%); transition: transform 0.3s ease; max-width: 400px; margin: 0 auto;
+        }
+        @media (min-width: 640px) { .toast { right: 2rem; left: auto; } }
+        .toast.show { transform: translateY(0); }
+        .loader-spinner {
+            display: inline-block; width: 1.5rem; height: 1.5rem;
+            border: 3px solid rgba(0,0,0,0.1); border-radius: 50%; border-top-color: #7A0016;
+            animation: spin 0.8s linear infinite;
+        }
+        .loader-spinner-sm { width: 1rem; height: 1rem; border-width: 2px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .table-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .add-expense-panel { transition: all 0.3s ease; }
+        @media (max-width: 1024px) {
+            .add-expense-panel {
+                position: fixed;
+                right: 0;
+                top: 0;
+                height: 100vh;
+                width: 100%;
+                max-width: 400px;
+                transform: translateX(100%);
+                z-index: 50;
+                border-radius: 0;
+                box-shadow: -4px 0 30px rgba(0,0,0,0.15);
+            }
+            .add-expense-panel.open { transform: translateX(0); }
+            .panel-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 40;
+            }
+            .panel-overlay.show { display: block; }
+        }
+
+        /* Dropdown styles */
+        .dropdown-menu {
+            display: none; position: absolute; right: 0; top: 100%; min-width: 200px;
+            background: white; border-radius: 0.75rem; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 0.5rem; z-index: 100; margin-top: 0.5rem; border: 1px solid #f0f0f0;
+        }
+        .dropdown-menu.show { display: block; animation: slideDown 0.2s ease; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dropdown-item { padding: 0.6rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: #374151; }
+        .dropdown-item:hover { background: #f3f4f6; }
+        .dropdown-item i { width: 1.25rem; color: #6b7280; }
+        .dropdown-divider { height: 1px; background: #e5e7eb; margin: 0.3rem 0; }
+        .notification-item { padding: 0.75rem 1rem; border-radius: 0.5rem; transition: all 0.2s; cursor: pointer; border-bottom: 1px solid #f3f4f6; }
+        .notification-item:hover { background: #f9fafb; }
+        .notification-item:last-child { border-bottom: none; }
+
+        /* Toggle switch */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .toggle-container label {
+            font-weight: 500;
+            color: #374151;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .toggle-slider::before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #2196F3;
+        }
+        .toggle-switch input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+        }
+        .inventory-fields {
+            display: none;
+            padding-top: 0.5rem;
+            border-top: 1px dashed #d1d5db;
+            margin-top: 0.5rem;
+        }
+        .inventory-fields.visible {
+            display: block;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="bg-yum-bg h-screen overflow-hidden font-sans text-gray-800 flex">
+
+<!-- Toast Notification -->
+<div id="toast" class="toast">
+    <i class="fa-regular fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Action completed!</span>
+</div>
+
+<!-- Panel Overlay for Mobile -->
+<div id="panelOverlay" class="panel-overlay" onclick="window.togglePanel()"></div>
+
+<!-- Navigation Component -->
+<div id="nav-container"></div>
+
+<!-- BEGIN: Main Content -->
+<div class="flex-1 flex flex-col min-w-0 bg-white overflow-hidden">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-gray-100 shrink-0 px-3 sm:px-4 md:px-6 lg:px-8">
+        <div class="header-container">
+            <div class="header-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                    <i class="fa-solid fa-bars text-lg sm:text-xl text-gray-600"></i>
+                </button>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-yellow-50 rounded-lg flex items-center justify-center text-yum-yellow shrink-0 border border-yellow-100">
+                    <i class="fa-solid fa-wallet text-base sm:text-lg lg:text-2xl"></i>
+                </div>
+                <div class="title-text min-w-0">
+                    <h1 class="font-bold text-gray-900 truncate text-sm sm:text-base lg:text-2xl">Expenses</h1>
+                    <p class="text-gray-500 truncate text-xs sm:text-xs lg:text-sm">Track and manage your business expenses</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="search-desktop relative hidden sm:block">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                    <input id="globalSearch" class="pl-8 pr-3 py-1.5 border border-gray-200 rounded-lg w-28 md:w-36 lg:w-48 xl:w-64 focus:outline-none focus:ring-2 focus:ring-yum-yellow focus:border-transparent bg-gray-50 text-xs lg:text-sm" placeholder="Search..." type="text"/>
+                </div>
+                <button class="search-mobile hidden p-1.5 hover:bg-gray-100 rounded-lg transition">
+                    <i class="fa-solid fa-magnifying-glass text-gray-600 text-sm"></i>
+                </button>
+
+                <!-- Notifications -->
+                <div class="relative" id="notificationWrapper">
+                    <button class="relative p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition" id="notificationToggle">
+                        <i class="fa-regular fa-bell text-base sm:text-lg md:text-xl text-gray-600"></i>
+                        <span class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[8px] sm:text-[10px] font-bold min-w-[1rem] sm:min-w-[1.25rem] h-4 sm:h-5 flex items-center justify-center rounded-full border-2 border-white px-0.5 sm:px-1">0</span>
+                    </button>
+                    <div class="dropdown-menu w-64 sm:w-72 md:w-80" id="notificationDropdown">
+                        <div class="flex justify-between items-center px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <span class="font-semibold text-xs sm:text-sm">Notifications</span>
+                            <button class="text-[10px] sm:text-xs text-burgundy hover:underline" id="markAllRead">Mark all read</button>
+                        </div>
+                        <div class="max-h-56 sm:max-h-64 overflow-y-auto" id="notificationList">
+                            <div class="text-center text-gray-500 py-4 text-sm">
+                                <i class="fa-regular fa-bell-slash text-xl block mb-2"></i>
+                                No notifications yet
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-100 p-2">
+                            <button class="w-full text-center text-[10px] sm:text-sm text-burgundy hover:underline font-medium" onclick="window.location.href='online-orders.html'">View all orders</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="divider h-5 sm:h-6 w-px bg-gray-200 hidden sm:block"></div>
+
+                <!-- User Profile -->
+                <div class="relative" id="profileWrapper">
+                    <button class="flex items-center gap-1 sm:gap-2 md:gap-3 pl-1 sm:pl-2 md:pl-4 border-l border-gray-200 hover:bg-gray-50 rounded-lg transition p-1" id="profileToggle">
+                        <img alt="User" class="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full object-cover shadow-sm" id="userAvatar" src="https://ui-avatars.com/api/?name=Betty&background=7A0016&color=fff"/>
+                        <div class="user-info hidden sm:block text-left min-w-0">
+                            <p class="font-semibold text-xs sm:text-sm truncate name" id="userDisplayName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 role" id="userRole">Owner</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-[8px] sm:text-xs flex-shrink-0"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profileDropdown">
+                        <div class="px-3 sm:px-4 py-2 border-b border-gray-100">
+                            <p class="font-semibold text-xs sm:text-sm" id="dropdownUserName">Betty</p>
+                            <p class="text-[10px] sm:text-xs text-gray-500 truncate" id="dropdownUserEmail">betty@yumyard.com</p>
+                        </div>
+                        <div class="dropdown-item text-xs sm:text-sm" onclick="window.location.href='settings.html'">
+                            <i class="fa-regular fa-gear"></i> Settings
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item text-red-600 hover:bg-red-50 text-xs sm:text-sm" id="logoutDropdownBtn">
+                            <i class="fa-solid fa-right-from-bracket text-red-600"></i> Logout
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Scrollable Content -->
+    <div class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 no-scrollbar flex flex-col lg:flex-row gap-6">
+        <!-- Left Area (Metrics & Table) -->
+        <div class="flex-1 min-w-0 space-y-4">
+            <!-- Controls -->
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                    <div class="relative w-full sm:w-48">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-regular fa-calendar text-gray-400 text-sm"></i>
+                        </div>
+                        <select id="dateFilter" class="block w-full pl-10 pr-8 py-2 text-sm border-gray-200 focus:outline-none focus:ring-1 focus:ring-yum-yellow focus:border-yum-yellow rounded-lg appearance-none bg-white">
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="all" selected>All Time</option>
+                        </select>
+                    </div>
+                    <div class="relative w-full sm:w-40">
+                        <select id="categoryFilter" class="block w-full pl-3 pr-8 py-2 text-sm border-gray-200 focus:outline-none focus:ring-1 focus:ring-yum-yellow focus:border-yum-yellow rounded-lg appearance-none bg-white">
+                            <option value="all">All Categories</option>
+                            <option value="ingredients">Ingredients</option>
+                            <option value="gas">Gas</option>
+                            <option value="packaging">Packaging</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="relative w-full sm:w-48">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-search text-gray-400 text-sm"></i>
+                        </div>
+                        <input id="expenseSearch" class="block w-full pl-10 pr-3 py-2 text-sm border border-gray-200 rounded-lg bg-white placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-yum-yellow focus:border-yum-yellow" placeholder="Search expenses..." type="text"/>
+                    </div>
+                </div>
+                <button id="addExpenseBtn" class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-lg text-black bg-yum-yellow hover:bg-yellow-400 focus:outline-none transition-colors w-full sm:w-auto justify-center">
+                    <i class="fa-solid fa-plus mr-2"></i> Add Expense
+                </button>
+            </div>
+
+            <!-- Metrics Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="bg-orange-50 rounded-xl p-4 border border-orange-100">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-yum-yellow p-2 rounded-lg">
+                            <i class="fa-solid fa-wallet text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-gray-600">Today's Expenses</p>
+                            <p class="text-lg font-bold text-gray-900" id="todayExpenses">GH₵0.00</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-red-50 rounded-xl p-4 border border-red-100">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-red-600 p-2 rounded-lg">
+                            <i class="fa-regular fa-calendar text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-gray-600">This Week</p>
+                            <p class="text-lg font-bold text-gray-900" id="weekExpenses">GH₵0.00</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-green-50 rounded-xl p-4 border border-green-100">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-green-600 p-2 rounded-lg">
+                            <i class="fa-regular fa-calendar-plus text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-gray-600">This Month</p>
+                            <p class="text-lg font-bold text-gray-900" id="monthExpenses">GH₵0.00</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-purple-50 rounded-xl p-4 border border-purple-100">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-purple-600 p-2 rounded-lg">
+                            <i class="fa-solid fa-chart-pie text-white"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-medium text-gray-600">Total Expenses</p>
+                            <p class="text-lg font-bold text-gray-900" id="totalExpenses">GH₵0.00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                <div class="table-container">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expense</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden md:table-cell">Description</th>
+                                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesTableBody" class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="6" class="text-center py-8">
+                                    <div class="loader-spinner mx-auto"></div>
+                                    <p class="text-gray-500 mt-3 text-sm">Loading expenses...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination -->
+                <div class="bg-white px-4 py-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2">
+                    <p class="text-sm text-gray-500" id="paginationInfo">Showing 0 of 0 expenses</p>
+                    <div class="flex space-x-1" id="paginationControls">
+                        <button id="prevPage" class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                        </button>
+                        <div id="pageNumbers" class="flex space-x-1"></div>
+                        <button id="nextPage" class="w-8 h-8 flex items-center justify-center rounded border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Add Expense -->
+        <aside id="addExpensePanel" class="add-expense-panel w-full lg:w-80 xl:w-96 bg-white border border-gray-200 rounded-xl shadow-lg flex flex-col shrink-0 h-fit lg:sticky lg:top-0">
+            <div class="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-xl">
+                <h2 class="text-base font-bold text-burgundy">Add Expense</h2>
+                <button onclick="window.togglePanel()" class="text-gray-400 hover:text-gray-600 lg:hidden">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+                <button onclick="window.togglePanel()" class="text-gray-400 hover:text-gray-600 hidden lg:block">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="expenseName">Expense Name</label>
+                    <input id="expenseName" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" placeholder="e.g. Gas Refill" type="text"/>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="expenseCategory">Category</label>
+                    <select id="expenseCategory" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-yum-yellow focus:border-yum-yellow sm:text-sm rounded-md">
+                        <option value="ingredients">Ingredients</option>
+                        <option value="gas">Gas</option>
+                        <option value="packaging">Packaging</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="expenseAmount">Amount (GH₵)</label>
+                    <input id="expenseAmount" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" placeholder="0.00" type="number" step="0.01"/>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="expenseDate">Date</label>
+                    <input id="expenseDate" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" type="date"/>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="expenseDescription">Description (Optional)</label>
+                    <textarea id="expenseDescription" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" placeholder="Add a short description..." rows="2"></textarea>
+                </div>
+
+                <!-- Add to Inventory Toggle -->
+                <div class="toggle-container">
+                    <label for="addToInventoryToggle">Add to Inventory</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="addToInventoryToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <!-- Inventory Fields (hidden by default) -->
+                <div id="inventoryFields" class="inventory-fields">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="stockQuantity">Quantity</label>
+                        <input id="stockQuantity" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" type="number" placeholder="0" min="0" step="0.5"/>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="stockUnit">Unit</label>
+                        <input id="stockUnit" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" placeholder="e.g. kg, pieces, litres" value="pieces"/>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="stockMinThreshold">Minimum Stock Alert (threshold)</label>
+                        <input id="stockMinThreshold" class="shadow-sm focus:ring-yum-yellow focus:border-yum-yellow block w-full sm:text-sm border-gray-300 rounded-md" type="number" placeholder="5" min="0" value="5"/>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3 rounded-b-xl">
+                <button onclick="window.togglePanel()" class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none">Cancel</button>
+                <button id="saveExpenseBtn" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-black bg-yum-yellow hover:bg-yellow-400 focus:outline-none transition-colors">
+                    <i class="fa-regular fa-floppy-disk mr-2"></i> Save Expense
+                </button>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<!-- ===== External JavaScript ===== -->
+<script src="js/nav.js" defer></script>
+
+<script type="module">
+    // ============================================================
+    // IMPORTS
+    // ============================================================
+    import { initRoleNav } from './js/role-nav.js';
+    import { auth, db } from './js/firebase-config.js';
+    import { initExpenses } from './js/expenses.js';
+
+    // ============================================================
+    // INIT ROLE NAV (updates header and nav visibility)
+    // ============================================================
+    initRoleNav(auth, db);
+
+    // ============================================================
+    // LOAD NAVIGATION
+    // ============================================================
+    fetch('nav.html')
+        .then(response => response.text())
+        .then(data => {
+            document.getElementById('nav-container').innerHTML = data;
+
+            // Re-apply highlight and role visibility
+            if (window._highlightNav) window._highlightNav();
+            if (window._yumReapplyNav) window._yumReapplyNav();
+
+            // Attach overlay click to close mobile nav
+            const overlay = document.getElementById('mobileNavOverlay');
+            if (overlay) {
+                overlay.removeEventListener('click', window.toggleMobileNav);
+                overlay.addEventListener('click', window.toggleMobileNav);
+            }
+        })
+        .catch(error => console.error('Error loading navigation:', error));
+
+    // ============================================================
+    // MOBILE MENU BUTTON
+    // ============================================================
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof window.toggleMobileNav === 'function') {
+                window.toggleMobileNav();
+            } else {
+                const sidebar = document.getElementById('mobileNavSidebar');
+                const overlay = document.getElementById('mobileNavOverlay');
+                if (sidebar && overlay) {
+                    sidebar.classList.toggle('open');
+                    overlay.classList.toggle('show');
+                    document.body.style.overflow = sidebar.classList.contains('open') ? 'hidden' : '';
+                }
+            }
+        });
+    }
+
+    // ============================================================
+    // INIT EXPENSES LOGIC
+    // ============================================================
+    initExpenses();
+
+    console.log('✅ Expenses page ready with external JS');
+</script>
+</body>
+</html>

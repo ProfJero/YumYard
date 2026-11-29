@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yum Yard · Admin Setup</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            burgundy: '#5A0B14',
+            'burgundy-dark': '#3a070c',
+            yumyellow: '#FACC15',
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    .bg-pattern {
+      background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><path d="M10 10c0 5 5 10 10 10s10-5 10-10S25 0 20 0s-10 5-10 10zm20 20c0 5 5 10 10 10s10-5 10-10S45 20 40 20s-10 5-10 10zm20 20c0 5 5 10 10 10s10-5 10-10S65 40 60 40s-10 5-10 10zm20 20c0 5 5 10 10 10s10-5 10-10S85 60 80 60s-10 5-10 10z" fill="rgba(255,255,255,0.03)"/></svg>');
+      background-repeat: repeat;
+    }
+    .wave-bottom {
+      position: absolute; bottom: 0; left: 0; width: 100%; overflow: hidden; line-height: 0; transform: rotate(180deg);
+    }
+    .wave-bottom svg { position: relative; display: block; width: calc(100% + 1.8px); height: 100px; }
+    .wave-bottom .shape-fill { fill: #FACC15; }
+    .spinner {
+      display: inline-block;
+      width: 1.2rem; height: 1.2rem;
+      border: 2px solid rgba(0,0,0,0.2);
+      border-radius: 50%;
+      border-top-color: #1e293b;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+      background: #1e293b; color: white; padding: 0.75rem 1.5rem;
+      border-radius: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      display: flex; align-items: center; gap: 0.75rem;
+      transform: translateY(150%); transition: transform 0.3s ease;
+    }
+    .toast.show { transform: translateY(0); }
+    .toast i { font-size: 1.2rem; }
+  </style>
+</head>
+<body class="h-screen w-full flex bg-gray-50 font-sans antialiased text-gray-800">
+
+  <!-- Toast -->
+  <div id="toast" class="toast">
+    <i class="fa-regular fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Admin created!</span>
+  </div>
+
+  <main class="w-full h-full flex flex-col md:flex-row shadow-2xl overflow-hidden">
+
+    <!-- Left Panel (same) -->
+    <section class="hidden md:flex w-1/2 relative bg-burgundy text-white flex-col justify-between overflow-hidden bg-pattern">
+      <div class="relative z-10 flex flex-col pt-16 px-16 max-w-lg h-full">
+        <div class="mb-12">
+          <div class="flex items-center space-x-2 mb-6">
+            <div class="text-yumyellow text-6xl font-black italic">
+              <span class="relative">
+                <i class="fa-solid fa-utensils text-2xl absolute -top-4 -left-4 text-gray-300 transform -rotate-12"></i>
+                Yum
+              </span><br/>
+              <span class="ml-4">Yard</span>
+            </div>
+            <div class="flex space-x-1 -mt-8 ml-2">
+              <div class="w-4 h-6 bg-white rounded-full flex items-center justify-center"><div class="w-2 h-2 bg-black rounded-full"></div></div>
+              <div class="w-4 h-6 bg-white rounded-full flex items-center justify-center"><div class="w-2 h-2 bg-black rounded-full"></div></div>
+            </div>
+          </div>
+          <h1 class="text-5xl font-bold mb-4 leading-tight">
+            <span class="text-yumyellow">Yum Yard</span> Manager
+          </h1>
+          <div class="w-16 h-1 bg-yumyellow mb-6"></div>
+          <p class="text-xl text-gray-200">Create your admin account<br/>to manage sales & stock.</p>
+        </div>
+        <div class="flex-grow flex items-end justify-center pb-24">
+          <img alt="Admin setup" class="w-full object-cover max-h-[500px] object-bottom scale-110 -ml-10 origin-bottom-left" src="https://placehold.co/600x500/5A0B14/FFFFFF?text=👑" style="mask-image: linear-gradient(to top, black 80%, transparent 100%); -webkit-mask-image: linear-gradient(to top, black 80%, transparent 100%);" />
+        </div>
+      </div>
+      <div class="absolute bottom-0 left-0 w-full z-20">
+        <div class="wave-bottom">
+          <svg data-name="Layer 1" preserveAspectRatio="none" viewBox="0 0 1200 120" xmlns="http://www.w3.org/2000/svg">
+            <path class="shape-fill" d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z"></path>
+          </svg>
+        </div>
+        <div class="absolute bottom-8 left-16 flex items-start space-x-4">
+          <div class="text-burgundy bg-yumyellow rounded-full p-1 mt-1"><i class="fa-solid fa-shield-halved"></i></div>
+          <div class="text-white text-sm font-medium">🔐 admin setup</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel -->
+    <section class="w-full md:w-1/2 flex items-center justify-center p-6 lg:p-24 bg-gray-50">
+      <div class="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] w-full max-w-md p-8 sm:p-10 login-card flex flex-col items-center">
+
+        <div class="flex flex-col items-center mb-6 w-full text-center">
+          <div class="w-14 h-14 bg-orange-50 rounded-full flex items-center justify-center mb-4 border border-orange-100 relative">
+            <i class="fa-solid fa-user-shield text-burgundy text-2xl"></i>
+            <span class="absolute -bottom-1 -right-1 bg-white rounded-full w-5 h-5 flex items-center justify-center border border-orange-100 text-[10px] text-burgundy font-bold">+</span>
+          </div>
+          <h2 class="text-2xl font-bold text-gray-900 mb-1">Create Admin</h2>
+          <p class="text-sm text-gray-500">Set up your manager account</p>
+        </div>
+
+        <form id="adminForm" class="w-full space-y-5">
+          <!-- Full name -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="displayName">Full name</label>
+            <div class="relative rounded-md shadow-sm">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fa-regular fa-user text-gray-400"></i>
+              </div>
+              <input id="displayName" name="displayName" type="text" placeholder="e.g. Betty" 
+                     class="focus:ring-yumyellow focus:border-yumyellow block w-full pl-10 sm:text-sm border-gray-300 rounded-lg py-3 border">
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="adminEmail">Email address</label>
+            <div class="relative rounded-md shadow-sm">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fa-regular fa-envelope text-gray-400"></i>
+              </div>
+              <input id="adminEmail" name="adminEmail" type="email" placeholder="admin@yumyard.com" 
+                     class="focus:ring-yumyellow focus:border-yumyellow block w-full pl-10 sm:text-sm border-gray-300 rounded-lg py-3 border">
+            </div>
+          </div>
+
+          <!-- Username -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="adminUsername">Username</label>
+            <div class="relative rounded-md shadow-sm">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fa-regular fa-circle-user text-gray-400"></i>
+              </div>
+              <input id="adminUsername" name="adminUsername" type="text" placeholder="e.g. yumadmin" 
+                     class="focus:ring-yumyellow focus:border-yumyellow block w-full pl-10 sm:text-sm border-gray-300 rounded-lg py-3 border">
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="adminPassword">Password</label>
+            <div class="relative rounded-md shadow-sm">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fa-solid fa-lock text-gray-400"></i>
+              </div>
+              <input id="adminPassword" name="adminPassword" type="password" placeholder="Min 6 characters" 
+                     class="focus:ring-yumyellow focus:border-yumyellow block w-full pl-10 pr-10 sm:text-sm border-gray-300 rounded-lg py-3 border">
+              <div id="toggleAdminPw" class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer">
+                <i class="fa-regular fa-eye-slash text-gray-400 hover:text-gray-600 transition-colors"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button id="createAdminBtn" type="submit" 
+                    class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-gray-900 bg-yumyellow hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yumyellow transition-all">
+              <span id="adminBtnContent" class="flex items-center gap-2">
+                <i class="fa-regular fa-pen-to-square"></i> Create Admin
+              </span>
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-8 mb-4 w-full relative">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+          <div class="relative flex justify-center text-sm"><span class="px-4 bg-white text-gray-500">Already have an account?</span></div>
+        </div>
+        <a href="/index.html" class="text-sm font-medium text-burgundy hover:text-burgundy-dark transition-colors">
+          <i class="fa-regular fa-circle-right"></i> Go to login
+        </a>
+
+        <div class="mt-6 flex items-center justify-center text-xs text-gray-500 space-x-1">
+          <i class="fa-solid fa-shield-check text-burgundy"></i>
+          <span>Admin credentials are secured</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FIREBASE + LOGIC ===== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
+    import { getAuth, createUserWithEmailAndPassword, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAhInYYbPMbRi_pLNo92Ms0pRSEP9tlEBo",
+      authDomain: "smart-stock-6bb5c.firebaseapp.com",
+      projectId: "smart-stock-6bb5c",
+      storageBucket: "smart-stock-6bb5c.firebasestorage.app",
+      messagingSenderId: "212205915090",
+      appId: "1:212205915090:web:28ba462e3de2355ef0560b",
+      measurementId: "G-XC4M2TGZZ0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // DOM refs
+    const form = document.getElementById('adminForm');
+    const displayNameInput = document.getElementById('displayName');
+    const emailInput = document.getElementById('adminEmail');
+    const usernameInput = document.getElementById('adminUsername');
+    const passwordInput = document.getElementById('adminPassword');
+    const createBtn = document.getElementById('createAdminBtn');
+    const btnContent = document.getElementById('adminBtnContent');
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // Toggle password visibility
+    document.getElementById('toggleAdminPw').addEventListener('click', function() {
+      const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+      passwordInput.setAttribute('type', type);
+      this.querySelector('i').classList.toggle('fa-eye-slash');
+      this.querySelector('i').classList.toggle('fa-eye');
+    });
+
+    function showToast(msg, icon = 'fa-regular fa-circle-check', color = 'text-emerald-400') {
+      toastMsg.textContent = msg;
+      toast.querySelector('i').className = icon + ' ' + color;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    function setLoading(isLoading) {
+      createBtn.disabled = isLoading;
+      if (isLoading) {
+        btnContent.innerHTML = `<span class="spinner"></span> Creating...`;
+        createBtn.classList.add('opacity-80', 'cursor-not-allowed');
+      } else {
+        btnContent.innerHTML = `<i class="fa-regular fa-pen-to-square"></i> Create Admin`;
+        createBtn.classList.remove('opacity-80', 'cursor-not-allowed');
+      }
+    }
+
+    // ---- Check if admin already exists (only via config) ----
+    async function checkAdminExists() {
+      try {
+        const configDoc = await getDoc(doc(db, 'config', 'system'));
+        if (configDoc.exists() && configDoc.data().hasAdmin === true) {
+          return true;
+        }
+        return false;
+      } catch (error) {
+        console.error('Error checking admin:', error);
+        // If we can't read config (shouldn't happen with new rule), assume no admin.
+        return false;
+      }
+    }
+
+    // ---- Form submission ----
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const displayName = displayNameInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      // Basic validation
+      if (!displayName || !email || !username || !password) {
+        showToast('All fields are required', 'fa-regular fa-circle-exclamation', 'text-red-400');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('Password must be at least 6 characters', 'fa-regular fa-circle-exclamation', 'text-red-400');
+        return;
+      }
+      if (!email.includes('@')) {
+        showToast('Please enter a valid email', 'fa-regular fa-circle-exclamation', 'text-red-400');
+        return;
+      }
+      // Username format: alphanumeric + underscore, 3-20 chars
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        showToast('Username must be 3-20 characters (letters, numbers, underscore)', 'fa-regular fa-circle-exclamation', 'text-red-400');
+        return;
+      }
+
+      // Check again if admin already exists (to avoid race condition)
+      const adminExists = await checkAdminExists();
+      if (adminExists) {
+        showToast('Admin already exists. Redirecting...', 'fa-regular fa-circle-exclamation', 'text-yellow-400');
+        setTimeout(() => window.location.href = '/index.html', 1500);
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        // 1. Create user in Firebase Auth
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // 2. Update profile with displayName
+        await updateProfile(user, { displayName });
+
+        // 3. Store user document in 'users' collection (role: admin)
+        const userDocRef = doc(db, 'users', user.uid);
+        await setDoc(userDocRef, {
+          uid: user.uid,
+          email: email,
+          displayName: displayName,
+          username: username,
+          role: 'admin',
+          isActive: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          failedAttempts: 0,
+          lastAttempt: null,
+          lockedUntil: null,
+          sessionToken: null,
+          sessionValidUntil: null
+        });
+
+        // 4. Create username lookup entry
+        await setDoc(doc(db, 'usernames', username), { uid: user.uid, email: email });
+
+        // 5. Create config/system document to mark that admin exists
+        await setDoc(doc(db, 'config', 'system'), { hasAdmin: true });
+
+        console.log('✅ Admin created:', user.uid);
+        showToast(`Admin "${displayName}" created successfully!`, 'fa-regular fa-circle-check');
+
+        // Sign out the newly created user (so they can log in normally)
+        await signOut(auth);
+
+        // Redirect to login page after a short delay
+        setTimeout(() => {
+          window.location.href = '/index.html';
+        }, 2000);
+
+      } catch (error) {
+        console.error('🔥 Admin creation error:', error);
+        let msg = error.message;
+        if (error.code === 'auth/email-already-in-use') {
+          msg = 'Email already in use. Try another.';
+        } else if (error.code === 'auth/weak-password') {
+          msg = 'Password too weak (min 6 chars).';
+        } else if (error.code === 'auth/network-request-failed') {
+          msg = 'Network error. Please check your connection.';
+        }
+        showToast(`❌ ${msg}`, 'fa-regular fa-circle-exclamation', 'text-red-400');
+        setLoading(false);
+      }
+    });
+
+    // ---- On page load, check if admin already exists ----
+    (async function init() {
+      const exists = await checkAdminExists();
+      if (exists) {
+        // Disable form and show message
+        form.style.display = 'none';
+        const msg = document.createElement('p');
+        msg.className = 'text-center text-gray-600 mt-4';
+        msg.innerHTML = 'An admin already exists. <a href="/index.html" class="text-burgundy font-medium">Go to login</a>';
+        document.querySelector('.login-card').appendChild(msg);
+      }
+    })();
+
+    console.log('✅ Admin setup ready');
+  </script>
+</body>
+</html>
