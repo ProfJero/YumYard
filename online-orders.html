@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Yum Yard – Online Orders</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = { theme: { extend: {
+            colors: { burgundy: '#7a111a', 'burgundy-dark': '#5a0c13', 'yum-yellow': '#ffd000', 'yum-bg': '#f5f7fa' },
+            fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+    <link href="css/admin.css" rel="stylesheet"/>
+</head>
+<body class="flex h-screen overflow-hidden text-gray-800 bg-yum-bg">
+
+<div id="toast" class="toast" role="status" aria-live="polite"><i class="fa-regular fa-circle-check text-emerald-400"></i><span id="toastMsg"></span></div>
+<div id="nav-container"></div>
+
+<main class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
+    <!-- Header -->
+    <header class="border-b border-gray-100 bg-white shrink-0 px-3 sm:px-4 md:px-6 lg:px-8">
+        <div class="flex items-center justify-between gap-2 min-h-[3.5rem] lg:min-h-[4rem]">
+            <div class="flex items-center gap-2 min-w-0">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="fa-solid fa-bars text-lg text-gray-600"></i></button>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-gray-900 truncate text-base sm:text-lg lg:text-xl">Online Orders</h1>
+                    <p class="text-[11px] sm:text-xs text-gray-500 truncate" id="liveStatus"><span class="inline-block w-2 h-2 rounded-full bg-gray-300 mr-1"></span>Connecting…</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                <label class="hidden sm:flex items-center gap-2 text-xs font-medium text-gray-600 bg-gray-50 border border-gray-200 rounded-full pl-1 lg:pl-3 pr-1 py-1" title="Customers can place orders when this is on">
+                    <span id="acceptingLabel" class="hidden lg:inline">Accepting orders</span>
+                    <span class="switch"><input type="checkbox" id="acceptingToggle" aria-label="Accepting online orders"><span class="slider"></span></span>
+                </label>
+                <button id="soundBtn" class="p-2 rounded-lg hover:bg-gray-100 text-gray-600" title="New-order sound" aria-label="Toggle new order sound"><i class="fa-solid fa-volume-xmark"></i></button>
+                <a href="/customer/" target="_blank" rel="noopener" class="hidden xl:inline-flex btn btn-ghost !py-1.5 text-xs"><i class="fa-solid fa-arrow-up-right-from-square"></i> Customer site</a>
+                <div class="relative" id="profileWrapper">
+                    <button class="flex items-center gap-2 pl-2 border-l border-gray-200 hover:bg-gray-50 rounded-lg p-1" id="profileToggle" aria-label="Profile menu">
+                        <img alt="" class="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover" id="userAvatar" src="images/yumyard-logo-bg.png"/>
+                        <div class="hidden lg:block text-left min-w-0">
+                            <p class="font-semibold text-sm truncate max-w-[9rem]" id="userDisplayName">…</p>
+                            <p class="text-xs text-gray-500" id="userRole">Staff</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profileDropdown">
+                        <div class="px-3 py-2 border-b border-gray-100">
+                            <p class="font-semibold text-sm" id="dropdownUserName">…</p>
+                            <p class="text-xs text-gray-500 truncate" id="dropdownUserEmail"></p>
+                        </div>
+                        <a class="dropdown-item" href="settings.html"><i class="fa-solid fa-gear"></i> Settings</a>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item text-red-600" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto custom-scrollbar">
+        <div class="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto">
+
+            <!-- Section switcher -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="inline-flex bg-white border border-gray-200 rounded-xl p-1 text-sm font-semibold" role="tablist">
+                    <button class="section-btn px-3 sm:px-4 py-2 rounded-lg bg-burgundy text-white" data-section="orders" role="tab">
+                        <i class="fa-solid fa-receipt mr-1"></i>Orders <span class="cnt ml-1 text-[11px] rounded-full px-1.5" id="secOrdersCount">0</span>
+                    </button>
+                    <button class="section-btn px-3 sm:px-4 py-2 rounded-lg text-gray-600" data-section="services" role="tab">
+                        <i class="fa-solid fa-calendar-check mr-1"></i>Bookings <span class="cnt ml-1 text-[11px] rounded-full px-1.5" id="secServicesCount">0</span>
+                    </button>
+                    <button class="section-btn px-3 sm:px-4 py-2 rounded-lg text-gray-600" data-section="settings" role="tab" data-admin-only hidden>
+                        <i class="fa-solid fa-sliders mr-1"></i>Setup
+                    </button>
+                </div>
+                <label class="sm:hidden flex items-center gap-2 text-xs font-medium text-gray-600">
+                    Accepting
+                    <span class="switch"><input type="checkbox" id="acceptingToggleMobile" aria-label="Accepting online orders"><span class="slider"></span></span>
+                </label>
+            </div>
+
+            <!-- KPI row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4" id="kpis">
+                <div class="card p-3 sm:p-4"><p class="text-[11px] sm:text-xs text-gray-500 font-medium">New (waiting)</p><p class="text-xl sm:text-2xl font-bold text-amber-600" id="kpiNew">0</p></div>
+                <div class="card p-3 sm:p-4"><p class="text-[11px] sm:text-xs text-gray-500 font-medium">In progress</p><p class="text-xl sm:text-2xl font-bold text-indigo-600" id="kpiActive">0</p></div>
+                <div class="card p-3 sm:p-4"><p class="text-[11px] sm:text-xs text-gray-500 font-medium">Completed today</p><p class="text-xl sm:text-2xl font-bold text-emerald-600" id="kpiDone">0</p></div>
+                <div class="card p-3 sm:p-4"><p class="text-[11px] sm:text-xs text-gray-500 font-medium">Online revenue today</p><p class="text-xl sm:text-2xl font-bold text-gray-900 truncate" id="kpiRevenue">GH₵0.00</p></div>
+            </div>
+
+            <div id="setupWarning" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-sm p-3 sm:p-4"></div>
+
+            <!-- ================= ORDERS ================= -->
+            <section id="section-orders">
+                <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
+                    <div class="scroll-x flex gap-2 -mx-3 px-3 sm:mx-0 sm:px-0 flex-1" id="statusTabs">
+                        <button class="tab-btn active" data-filter="pending">New <span class="count" data-count="pending">0</span></button>
+                        <button class="tab-btn" data-filter="active">In progress <span class="count" data-count="active">0</span></button>
+                        <button class="tab-btn" data-filter="ready">Ready <span class="count" data-count="ready">0</span></button>
+                        <button class="tab-btn" data-filter="completed">Completed <span class="count" data-count="completed">0</span></button>
+                        <button class="tab-btn" data-filter="closed">Cancelled <span class="count" data-count="closed">0</span></button>
+                        <button class="tab-btn" data-filter="all">All <span class="count" data-count="all">0</span></button>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="relative flex-1 lg:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input id="orderSearch" type="search" class="field !pl-9" placeholder="Code, name or phone" aria-label="Search orders"/>
+                        </div>
+                        <select id="dateFilter" class="field !w-auto" aria-label="Date range">
+                            <option value="today">Today</option>
+                            <option value="7">7 days</option>
+                            <option value="30">30 days</option>
+                            <option value="all">All time</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="ordersGrid" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 sm:gap-4">
+                    <div class="col-span-full text-center text-gray-500 py-16"><span class="spinner"></span><p class="mt-2 text-sm">Loading orders…</p></div>
+                </div>
+            </section>
+
+            <!-- ================= SERVICE REQUESTS ================= -->
+            <section id="section-services" hidden>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+                    <div class="scroll-x flex gap-2 flex-1 -mx-3 px-3 sm:mx-0 sm:px-0" id="serviceTabs">
+                        <button class="tab-btn active" data-sfilter="new">New <span class="count" data-scount="new">0</span></button>
+                        <button class="tab-btn" data-sfilter="confirmed">Confirmed <span class="count" data-scount="confirmed">0</span></button>
+                        <button class="tab-btn" data-sfilter="done">Closed <span class="count" data-scount="done">0</span></button>
+                        <button class="tab-btn" data-sfilter="all">All <span class="count" data-scount="all">0</span></button>
+                    </div>
+                </div>
+                <div id="servicesList" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 sm:gap-4"></div>
+            </section>
+
+            <!-- ================= SETTINGS ================= -->
+            <section id="section-settings" hidden>
+                <form id="orderingForm" class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+                    <div class="card p-4 sm:p-5 space-y-4">
+                        <h2 class="font-bold text-gray-900"><i class="fa-solid fa-store text-burgundy mr-2"></i>Store & ordering</h2>
+                        <div class="flex items-center justify-between gap-3">
+                            <div><p class="font-medium text-sm">Online ordering enabled</p><p class="text-xs text-gray-500">Show the order button on the customer site.</p></div>
+                            <span class="switch"><input type="checkbox" name="enabled"><span class="slider"></span></span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <div><p class="font-medium text-sm">Accepting orders now</p><p class="text-xs text-gray-500">Quickly pause when the kitchen is busy.</p></div>
+                            <span class="switch"><input type="checkbox" name="acceptingOrders"><span class="slider"></span></span>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <div><p class="font-medium text-sm">Bookings & catering requests</p><p class="text-xs text-gray-500">Table reservations, events, catering, bulk orders.</p></div>
+                            <span class="switch"><input type="checkbox" name="servicesEnabled"><span class="slider"></span></span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div><label class="field-label" for="f_storeName">Store name</label><input class="field" id="f_storeName" name="storeName" maxlength="40"></div>
+                            <div><label class="field-label" for="f_businessPhone">Business phone</label><input class="field" id="f_businessPhone" name="businessPhone" maxlength="15" inputmode="tel"></div>
+                            <div class="sm:col-span-2"><label class="field-label" for="f_tagline">Tagline</label><input class="field" id="f_tagline" name="tagline" maxlength="80"></div>
+                            <div class="sm:col-span-2"><label class="field-label" for="f_address">Address / pickup location</label><input class="field" id="f_address" name="address" maxlength="150"></div>
+                            <div class="sm:col-span-2"><label class="field-label" for="f_announcement">Announcement banner (optional)</label><input class="field" id="f_announcement" name="announcement" maxlength="160" placeholder="e.g. Free delivery this weekend!"></div>
+                        </div>
+                    </div>
+                    <div class="card p-4 sm:p-5 space-y-4">
+                        <h2 class="font-bold text-gray-900"><i class="fa-solid fa-clock text-burgundy mr-2"></i>Hours, delivery & payment</h2>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="field-label" for="f_openTime">Opens</label><input type="time" class="field" id="f_openTime" name="openTime"></div>
+                            <div><label class="field-label" for="f_closeTime">Closes</label><input type="time" class="field" id="f_closeTime" name="closeTime"></div>
+                        </div>
+                        <div>
+                            <span class="field-label">Open days</span>
+                            <div class="flex flex-wrap gap-2" id="openDays"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pickupEnabled" class="rounded text-burgundy"> Pickup</label>
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="deliveryEnabled" class="rounded text-burgundy"> Delivery</label>
+                            <div><label class="field-label" for="f_deliveryFee">Delivery fee (GH₵)</label><input type="number" min="0" step="0.5" class="field" id="f_deliveryFee" name="deliveryFee"></div>
+                            <div><label class="field-label" for="f_freeDeliveryOver">Free delivery over (GH₵, 0 = never)</label><input type="number" min="0" step="1" class="field" id="f_freeDeliveryOver" name="freeDeliveryOver"></div>
+                            <div><label class="field-label" for="f_minOrder">Minimum order (GH₵)</label><input type="number" min="0" step="1" class="field" id="f_minOrder" name="minOrder"></div>
+                            <div><label class="field-label" for="f_estimatedMinutes">Typical prep time (min)</label><input type="number" min="5" max="240" class="field" id="f_estimatedMinutes" name="estimatedMinutes"></div>
+                        </div>
+                        <div>
+                            <span class="field-label">Payment methods</span>
+                            <div class="flex flex-wrap gap-4 text-sm">
+                                <label class="flex items-center gap-2"><input type="checkbox" name="pm_cash" class="rounded text-burgundy"> Cash on delivery/pickup</label>
+                                <label class="flex items-center gap-2"><input type="checkbox" name="pm_momo" class="rounded text-burgundy"> Mobile Money</label>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div><label class="field-label" for="f_momoNumber">MoMo number</label><input class="field" id="f_momoNumber" name="momoNumber" maxlength="15" inputmode="tel"></div>
+                            <div><label class="field-label" for="f_momoName">MoMo account name</label><input class="field" id="f_momoName" name="momoName" maxlength="40"></div>
+                        </div>
+                    </div>
+                    <div class="xl:col-span-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                        <a href="sms.html?tab=settings" class="btn btn-ghost"><i class="fa-solid fa-comment-sms"></i> SMS notification settings</a>
+                        <button type="submit" class="btn btn-dark" id="saveOrderingBtn"><i class="fa-solid fa-floppy-disk"></i> Save settings</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</main>
+
+<!-- Order detail drawer -->
+<div id="drawerOverlay" class="drawer-overlay"></div>
+<aside id="orderDrawer" class="drawer" aria-hidden="true" aria-labelledby="drawerTitle">
+    <div class="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-gray-100">
+        <div class="min-w-0">
+            <h2 id="drawerTitle" class="font-bold text-lg truncate">Order</h2>
+            <p id="drawerSub" class="text-xs text-gray-500 truncate"></p>
+        </div>
+        <div class="flex items-center gap-1">
+            <button class="p-2 rounded-lg hover:bg-gray-100" id="printBtn" title="Print kitchen ticket" aria-label="Print ticket"><i class="fa-solid fa-print"></i></button>
+            <button class="p-2 rounded-lg hover:bg-gray-100" id="closeDrawer" aria-label="Close"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+    </div>
+    <div class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-5" id="drawerBody"></div>
+    <div class="border-t border-gray-100 p-3 sm:p-4 bg-gray-50" id="drawerActions"></div>
+</aside>
+
+<!-- Reason / ETA modal -->
+<div id="promptModal" class="modal-wrap" role="dialog" aria-modal="true" aria-labelledby="promptTitle">
+    <div class="modal-card">
+        <h3 id="promptTitle" class="font-bold text-lg mb-1"></h3>
+        <p id="promptText" class="text-sm text-gray-500 mb-4"></p>
+        <div id="promptFields" class="space-y-3"></div>
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-5">
+            <button class="btn btn-ghost" id="promptCancel">Back</button>
+            <button class="btn btn-dark" id="promptOk">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/nav.js" defer></script>
+<script type="module">
+    import { initRoleNav } from './js/role-nav.js';
+    import { auth, db } from './js/firebase-config.js';
+    import { initAutoLogout } from './js/auto-logout.js';
+    import { initOnlineOrders } from './js/online-orders.js';
+    import { initAdminShell } from './js/admin-shell.js';
+
+    initRoleNav(auth, db);
+    initAutoLogout();
+    initAdminShell();
+    initOnlineOrders();
+</script>
+</body>
+</html>

@@ -1,9 +1,9 @@
 <!-- BEGIN: Desktop Sidebar Navigation -->
-<aside class="w-64 bg-burgundy flex flex-col justify-between hidden md:flex shrink-0 h-screen sticky top-0">
+<aside class="w-60 lg:w-64 bg-burgundy flex flex-col justify-between hidden md:flex shrink-0 h-screen sticky top-0 overflow-y-auto nav-scroll">
     <div class="p-6">
         <div class="bg-white rounded-xl p-1 mb-8 flex justify-center items-center shadow-md">
             <div class="text-4xl font-bold text-yum-yellow tracking-tighter" style="font-family: cursive;">
-                <img src="images/yumyard-logo-bg.png" alt="YumYard Logo" width="160px">
+                <img src="images/yumyard-logo-bg.png" alt="YumYard Logo" class="w-36 lg:w-40 h-auto">
             </div>
         </div>
         <nav class="space-y-1" id="mainNav">
@@ -16,8 +16,9 @@
             <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="sales.html" data-page="sales" data-role="all">
                 <i class="fa-solid fa-cart-shopping w-6 text-center mr-2"></i> Sales
             </a>
-            <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="#online-orders.html" data-page="online-orders" data-role="admin">
+            <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="online-orders.html" data-page="online-orders" data-role="all">
                 <i class="fa-solid fa-mobile-screen-button w-6 text-center mr-2"></i> Online Orders
+                <span class="online-orders-badge ml-auto hidden min-w-[1.25rem] h-5 px-1 rounded-full bg-red-500 text-white text-[11px] font-bold items-center justify-center">0</span>
             </a>
             <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="inventory.html" data-page="inventory" data-role="all">
                 <i class="fa-solid fa-box-open w-6 text-center mr-2"></i> Inventory
@@ -31,17 +32,20 @@
             <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="reports.html" data-page="reports" data-role="admin">
                 <i class="fa-solid fa-chart-column w-6 text-center mr-2"></i> Reports
             </a>
+            <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="sms.html" data-page="sms" data-role="admin">
+                <i class="fa-solid fa-comment-sms w-6 text-center mr-2"></i> SMS Center
+            </a>
             <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="settings.html" data-page="settings" data-role="all">
                 <i class="fa-solid fa-gear w-6 text-center mr-2"></i> Settings
             </a>
             <div class="border-t border-white/20 my-2"></div>
-            <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="#../customer/index.html" data-page="customer" target="_blank" data-role="admin">
+            <a class="sidebar-link flex items-center px-4 py-3 font-medium" href="/customer/" data-page="customer" target="_blank" rel="noopener" data-role="all">
                 <i class="fa-solid fa-users w-6 text-center mr-2"></i> Customer Portal
                 <span class="ml-auto text-xs text-yum-yellow">Open</span>
             </a>
         </nav>
     </div>
-    <div class="relative p-6 mt-4 overflow-hidden h-48 rounded-tr-[3rem]">
+    <div class="nav-footer relative p-6 mt-4 overflow-hidden h-48 rounded-tr-[3rem] shrink-0">
         <div class="absolute inset-0 bg-burgundy-dark opacity-50 z-0"></div>
         <div class="absolute -top-10 -left-10 w-40 h-40 border border-white/20 rounded-full z-0"></div>
         <div class="relative z-10 flex flex-col justify-end h-full">
@@ -57,11 +61,9 @@
 
 <!-- Mobile Sidebar -->
 <div id="mobileNavSidebar" class="mobile-nav-sidebar">
-    <div class="p-6">
-        <div class="bg-white rounded-xl p-4 mb-8 flex justify-center items-center shadow-md">
-            <div class="text-4xl font-bold text-yum-yellow tracking-tighter" style="font-family: cursive;">
-                <span class="text-black">Yum</span><br/>Yard
-            </div>
+    <div class="p-5">
+        <div class="bg-white rounded-xl p-2 mb-6 flex justify-center items-center shadow-md">
+            <img src="images/yumyard-logo-bg.png" alt="YumYard Logo" class="w-36 h-auto">
         </div>
         <nav class="space-y-2" id="mobileNav">
             <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="dashboard.html" data-page="dashboard" data-role="all">
@@ -73,13 +75,14 @@
             <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="sales.html" data-page="sales" data-role="all">
                 <i class="fa-solid fa-cart-shopping w-6 text-center mr-3"></i> Sales
             </a>
-            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="#online-orders.html" data-page="online-orders" data-role="admin">
-                <i class="fa-solid fa-mobile-screen-button w-6 text-center mr-2"></i> Online Orders
+            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="online-orders.html" data-page="online-orders" data-role="all">
+                <i class="fa-solid fa-mobile-screen-button w-6 text-center mr-3"></i> Online Orders
+                <span class="online-orders-badge ml-auto hidden min-w-[1.25rem] h-5 px-1 rounded-full bg-red-500 text-white text-[11px] font-bold items-center justify-center">0</span>
             </a>
-            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="inventory.html" data-page="inventory" data-role="admin">
+            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="inventory.html" data-page="inventory" data-role="all">
                 <i class="fa-solid fa-box-open w-6 text-center mr-3"></i> Inventory
             </a>
-            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="menu.html" data-page="menu" data-role="all">
+            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="menu.html" data-page="menu" data-role="admin">
                 <i class="fa-solid fa-utensils w-6 text-center mr-3"></i> Menu
             </a>
             <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="expenses.html" data-page="expenses" data-role="admin">
@@ -88,8 +91,14 @@
             <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="reports.html" data-page="reports" data-role="admin">
                 <i class="fa-solid fa-chart-column w-6 text-center mr-3"></i> Reports
             </a>
+            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="sms.html" data-page="sms" data-role="admin">
+                <i class="fa-solid fa-comment-sms w-6 text-center mr-3"></i> SMS Center
+            </a>
             <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="settings.html" data-page="settings" data-role="all">
                 <i class="fa-solid fa-gear w-6 text-center mr-3"></i> Settings
+            </a>
+            <a class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors" href="/customer/" target="_blank" rel="noopener" data-role="all">
+                <i class="fa-solid fa-users w-6 text-center mr-3"></i> Customer Portal
             </a>
             <div class="border-t border-white/20 mt-4 pt-4">
                 <button id="mobileLogoutBtn" class="flex items-center px-4 py-3 rounded-lg text-white hover:bg-white/10 transition-colors w-full">
@@ -101,6 +110,12 @@
 </div>
 
 <style>
+    .nav-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+    .nav-scroll::-webkit-scrollbar { width: 4px; }
+    .nav-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 2px; }
+    @media (max-height: 820px) { .nav-footer { display: none; } }
+    @media (max-height: 700px) { #mainNav a { padding-top: .5rem; padding-bottom: .5rem; } }
+    .online-orders-badge.show { display: inline-flex; }
     .sidebar-link {
         color: white;
         transition: all 0.2s;
@@ -127,7 +142,7 @@
         left: 0;
         top: 0;
         height: 100vh;
-        width: 280px;
+        width: min(280px, 85vw);
         transform: translateX(-100%);
         transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         z-index: 50;

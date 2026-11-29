@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+    <title>Yum Yard – Track your order</title>
+    <meta name="theme-color" content="#7a111a"/>
+    <meta name="robots" content="noindex"/>
+    <link rel="icon" href="/images/yumyard-logo-bg.png"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <script>tailwind.config = { theme: { extend: { colors: { burgundy: '#7a111a', 'burgundy-dark': '#5a0c13', 'yum-yellow': '#ffd000' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } };</script>
+    <link href="/customer/customer.css" rel="stylesheet"/>
+</head>
+<body class="min-h-screen">
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#f0ebe3]">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <a href="/customer/" class="flex items-center gap-2"><img src="/images/yumyard-logo-bg.png" alt="Yum Yard" class="h-10 w-auto"/></a>
+        <nav class="flex items-center gap-1 sm:gap-2">
+            <a href="/customer/#menu" class="c-btn !px-3 text-gray-700 hover:bg-gray-100"><i class="fa-solid fa-utensils"></i><span class="hidden sm:inline">Menu</span></a>
+            <button id="accountBtn" class="c-btn !px-3 text-gray-700 hover:bg-gray-100" aria-label="Account"><i class="fa-regular fa-user text-lg"></i></button>
+        </nav>
+    </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+    <div class="inline-flex bg-white border border-[#f0ebe3] rounded-xl p-1 text-sm font-semibold mb-5" id="viewTabs" role="tablist">
+        <button class="vt px-3 sm:px-4 py-2 rounded-lg" data-view="track" role="tab"><i class="fa-solid fa-location-crosshairs mr-1"></i>Track</button>
+        <button class="vt px-3 sm:px-4 py-2 rounded-lg" data-view="orders" role="tab"><i class="fa-solid fa-receipt mr-1"></i>My orders</button>
+        <button class="vt px-3 sm:px-4 py-2 rounded-lg" data-view="profile" role="tab"><i class="fa-solid fa-user-pen mr-1"></i>My details</button>
+    </div>
+    <style>.vt{color:#6b7280}.vt.active{background:#7a111a;color:#fff}</style>
+
+    <!-- TRACK -->
+    <section data-view-panel="track">
+        <div class="grid md:grid-cols-5 gap-5">
+            <div class="md:col-span-2 space-y-4">
+                <form id="trackForm" class="bg-white rounded-2xl border border-[#f0ebe3] p-4 sm:p-5 space-y-3" novalidate>
+                    <h1 class="text-xl font-extrabold">Track an order or booking</h1>
+                    <div><label class="c-label" for="t_code">Order / booking code</label><input id="t_code" class="c-field uppercase tracking-widest" placeholder="YY-ABC234" maxlength="9" autocomplete="off" required></div>
+                    <div><label class="c-label" for="t_phone">Phone number used</label><input id="t_phone" class="c-field" inputmode="tel" placeholder="024 123 4567" maxlength="15" required></div>
+                    <p id="trackErr" class="text-sm text-red-600" role="alert" hidden></p>
+                    <button class="c-btn c-btn-dark w-full !py-3" id="trackBtn">Track</button>
+                </form>
+                <div id="recentBox" class="bg-white rounded-2xl border border-[#f0ebe3] p-4" hidden>
+                    <p class="font-bold text-sm mb-2">Recent on this device</p>
+                    <div id="recentList" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+            <div class="md:col-span-3" id="trackResult">
+                <div class="bg-white rounded-2xl border border-dashed border-[#e7dfd2] p-8 text-center text-gray-500">
+                    <i class="fa-solid fa-route text-4xl text-gray-300"></i>
+                    <p class="mt-3 text-sm">Enter your code to see live progress. You will also receive SMS updates.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MY ORDERS -->
+    <section data-view-panel="orders" hidden>
+        <div id="ordersSignedOut" class="bg-white rounded-2xl border border-[#f0ebe3] p-8 text-center" hidden>
+            <i class="fa-solid fa-user-lock text-3xl text-gray-300"></i>
+            <p class="mt-3 text-gray-600">Sign in to see all your orders and bookings.</p>
+            <button class="c-btn c-btn-dark mt-4" onclick="window.yyOpenAccount && window.yyOpenAccount('signin')">Sign in</button>
+        </div>
+        <div id="ordersList" class="grid sm:grid-cols-2 gap-3"></div>
+        <h2 class="font-extrabold text-lg mt-8 mb-3" id="bookingsHeading" hidden>Bookings & catering</h2>
+        <div id="bookingsList" class="grid sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section data-view-panel="profile" hidden>
+        <form id="profileForm" class="bg-white rounded-2xl border border-[#f0ebe3] p-4 sm:p-6 max-w-xl space-y-3" novalidate>
+            <h2 class="text-xl font-extrabold">My details</h2>
+            <p class="text-sm text-gray-500" id="profileEmail"></p>
+            <div><label class="c-label" for="p_name">Full name</label><input id="p_name" class="c-field" maxlength="60" autocomplete="name"></div>
+            <div><label class="c-label" for="p_phone">Phone</label><input id="p_phone" class="c-field" inputmode="tel" maxlength="15" autocomplete="tel"></div>
+            <div><label class="c-label" for="p_address">Default delivery address</label><input id="p_address" class="c-field" maxlength="200" autocomplete="street-address"></div>
+            <label class="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" id="p_optin" class="mt-1 rounded text-[#7a111a]"> Send me Yum Yard offers by SMS</label>
+            <p id="profileErr" class="text-sm text-red-600" hidden></p>
+            <button class="c-btn c-btn-dark" id="profileSave">Save details</button>
+        </form>
+        <div id="profileSignedOut" class="bg-white rounded-2xl border border-[#f0ebe3] p-8 text-center" hidden>
+            <p class="text-gray-600">Sign in to save your details for faster checkout.</p>
+            <button class="c-btn c-btn-dark mt-4" onclick="window.yyOpenAccount && window.yyOpenAccount('signup')">Create account</button>
+        </div>
+    </section>
+</main>
+
+<div id="accountModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-panel relative">
+        <button data-close class="absolute top-3 right-3 w-9 h-9 rounded-full hover:bg-gray-100" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        <div id="accountBody"></div>
+    </div>
+</div>
+
+<script type="module" src="/customer/js/track.js"></script>
+</body>
+</html>

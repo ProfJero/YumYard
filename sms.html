@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Yum Yard – SMS Center</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = { theme: { extend: {
+            colors: { burgundy: '#7a111a', 'burgundy-dark': '#5a0c13', 'yum-yellow': '#ffd000', 'yum-bg': '#f5f7fa' },
+            fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    </script>
+    <link href="css/admin.css" rel="stylesheet"/>
+</head>
+<body class="flex h-screen overflow-hidden text-gray-800 bg-yum-bg">
+
+<div id="toast" class="toast" role="status" aria-live="polite"><i class="fa-regular fa-circle-check text-emerald-400"></i><span id="toastMsg"></span></div>
+<div id="nav-container"></div>
+
+<main class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
+    <header class="border-b border-gray-100 bg-white shrink-0 px-3 sm:px-4 md:px-6 lg:px-8">
+        <div class="flex items-center justify-between gap-2 min-h-[3.5rem] lg:min-h-[4rem]">
+            <div class="flex items-center gap-2 min-w-0">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu"><i class="fa-solid fa-bars text-lg text-gray-600"></i></button>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-gray-900 truncate text-base sm:text-lg lg:text-xl">SMS Center</h1>
+                    <p class="text-[11px] sm:text-xs text-gray-500 truncate">Powered by ProfJero Connect</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="headerBalance" class="flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-full px-3 py-1.5 text-xs sm:text-sm font-semibold" title="SMS units available">
+                    <i class="fa-solid fa-coins"></i><span id="headerBalanceText">— units</span>
+                </button>
+                <div class="relative" id="profileWrapper">
+                    <button class="flex items-center gap-2 pl-2 border-l border-gray-200 hover:bg-gray-50 rounded-lg p-1" id="profileToggle" aria-label="Profile menu">
+                        <img alt="" class="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover" id="userAvatar" src="images/yumyard-logo-bg.png"/>
+                        <div class="hidden lg:block text-left min-w-0">
+                            <p class="font-semibold text-sm truncate max-w-[9rem]" id="userDisplayName">…</p>
+                            <p class="text-xs text-gray-500" id="userRole">Admin</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-xs"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profileDropdown">
+                        <div class="px-3 py-2 border-b border-gray-100">
+                            <p class="font-semibold text-sm" id="dropdownUserName">…</p>
+                            <p class="text-xs text-gray-500 truncate" id="dropdownUserEmail"></p>
+                        </div>
+                        <a class="dropdown-item" href="settings.html"><i class="fa-solid fa-gear"></i> Settings</a>
+                        <div class="dropdown-divider"></div>
+                        <div class="dropdown-item text-red-600" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Logout</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <nav class="scroll-x flex gap-1 -mb-px" id="smsTabs" role="tablist">
+            <button class="sms-tab" data-tab="overview" role="tab"><i class="fa-solid fa-gauge"></i>Overview</button>
+            <button class="sms-tab" data-tab="compose" role="tab"><i class="fa-solid fa-paper-plane"></i>Send SMS</button>
+            <button class="sms-tab" data-tab="buy" role="tab"><i class="fa-solid fa-cart-plus"></i>Buy SMS</button>
+            <button class="sms-tab" data-tab="history" role="tab"><i class="fa-solid fa-clock-rotate-left"></i>History</button>
+            <button class="sms-tab" data-tab="settings" role="tab"><i class="fa-solid fa-sliders"></i>Notifications</button>
+        </nav>
+        <style>
+            .sms-tab { display:inline-flex; align-items:center; gap:.45rem; white-space:nowrap; padding:.7rem .85rem; font-size:.85rem; font-weight:600; color:#6b7280; border-bottom:2px solid transparent; }
+            .sms-tab:hover { color:#111827; }
+            .sms-tab.active { color:#7a111a; border-color:#7a111a; }
+        </style>
+    </header>
+
+    <div class="flex-1 overflow-y-auto custom-scrollbar">
+        <div class="p-3 sm:p-4 md:p-6 lg:p-8 max-w-[1400px] mx-auto">
+            <div id="configWarning" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-sm p-3 sm:p-4"></div>
+
+            <!-- ================= OVERVIEW ================= -->
+            <section data-panel="overview" hidden>
+                <div class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3 sm:gap-4 mb-4">
+                    <div class="rounded-2xl shadow-sm p-4 sm:col-span-2 bg-gradient-to-br from-burgundy to-burgundy-dark text-white">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-white/70 text-sm">Available SMS units</p>
+                                <p class="text-3xl sm:text-4xl font-bold mt-1" id="balUnits">—</p>
+                                <p class="text-xs text-white/70 mt-1" id="balMeta">Loading…</p>
+                            </div>
+                            <i class="fa-solid fa-comment-sms text-4xl text-yum-yellow/80"></i>
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            <button class="btn btn-primary" data-goto="buy"><i class="fa-solid fa-cart-plus"></i>Buy SMS</button>
+                            <button class="btn bg-white/10 text-white hover:bg-white/20" data-goto="compose"><i class="fa-solid fa-paper-plane"></i>Send SMS</button>
+                            <button class="btn bg-white/10 text-white hover:bg-white/20" id="refreshBalance" aria-label="Refresh balance"><i class="fa-solid fa-rotate"></i></button>
+                        </div>
+                    </div>
+                    <div class="card p-4"><p class="text-xs text-gray-500 font-medium">Reserved (in flight)</p><p class="text-2xl font-bold" id="balReserved">—</p><p class="text-xs text-gray-400 mt-1">Held for messages being sent</p></div>
+                    <div class="card p-4"><p class="text-xs text-gray-500 font-medium">Sender ID</p><p class="text-2xl font-bold truncate" id="ovSender">—</p><p class="text-xs text-gray-400 mt-1" id="ovSenderStatus">Name customers see</p></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="card p-4 lg:col-span-2">
+                        <div class="flex items-center justify-between mb-3"><h2 class="font-bold">Recent sends</h2><button class="text-sm text-burgundy font-medium hover:underline" data-goto="history">View all</button></div>
+                        <div id="ovBatches" class="divide-y divide-gray-100 text-sm"><p class="text-gray-500 py-6 text-center">Loading…</p></div>
+                    </div>
+                    <div class="card p-4">
+                        <h2 class="font-bold mb-3">Automatic messages</h2>
+                        <ul id="ovAuto" class="space-y-2 text-sm"></ul>
+                        <button class="btn btn-ghost w-full mt-4" data-goto="settings"><i class="fa-solid fa-sliders"></i>Manage notifications</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= COMPOSE ================= -->
+            <section data-panel="compose" hidden>
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                    <form id="composeForm" class="card p-4 sm:p-5 lg:col-span-3 space-y-4" novalidate>
+                        <div>
+                            <span class="field-label">Send to</span>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="audienceBtns">
+                                <button type="button" class="aud-btn active" data-aud="manual"><i class="fa-solid fa-keyboard"></i>Type numbers</button>
+                                <button type="button" class="aud-btn" data-aud="optin"><i class="fa-solid fa-bullhorn"></i>Opted-in</button>
+                                <button type="button" class="aud-btn" data-aud="all"><i class="fa-solid fa-users"></i>All customers</button>
+                                <button type="button" class="aud-btn" data-aud="csv"><i class="fa-solid fa-file-csv"></i>Upload CSV</button>
+                            </div>
+                            <style>
+                                .aud-btn { display:flex; flex-direction:column; align-items:center; gap:.3rem; padding:.65rem .5rem; border:1px solid #e5e7eb; border-radius:.75rem; font-size:.78rem; font-weight:600; color:#4b5563; background:#fff; }
+                                .aud-btn i { font-size:1rem; }
+                                .aud-btn.active { border-color:#ffd000; background:#fffbeb; color:#111827; box-shadow:0 0 0 3px rgba(255,208,0,.3); }
+                            </style>
+                        </div>
+                        <div data-aud-panel="manual">
+                            <label class="field-label" for="manualNumbers">Phone numbers</label>
+                            <textarea id="manualNumbers" class="field font-mono text-sm" rows="3" placeholder="0241234567, 0201234567&#10;One per line or separated by commas"></textarea>
+                        </div>
+                        <div data-aud-panel="csv" hidden>
+                            <label class="field-label" for="csvFile">CSV file</label>
+                            <input id="csvFile" type="file" accept=".csv,text/csv" class="field !p-2 text-sm">
+                            <p class="text-xs text-gray-500 mt-1">First row = headers. Needs a <code>phone</code> column; other columns (e.g. <code>first_name</code>, <code>balance</code>) become {placeholders}.</p>
+                        </div>
+                        <div data-aud-panel="customers" hidden class="rounded-xl bg-gray-50 p-3 text-sm" id="customerAudienceInfo"></div>
+                        <p class="text-xs text-gray-600" id="recipientSummary">0 recipients</p>
+
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <label class="field-label !mb-0" for="smsMessage">Message</label>
+                                <div class="flex flex-wrap gap-1" id="tokenBtns">
+                                    <button type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200" data-token="{first_name|Customer}">+ first name</button>
+                                    <button type="button" class="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 hover:bg-gray-200" data-token="{name|Customer}">+ full name</button>
+                                </div>
+                            </div>
+                            <textarea id="smsMessage" class="field" rows="5" maxlength="1600" placeholder="Hi {first_name|Customer}, enjoy 10% off at Yum Yard this Friday!"></textarea>
+                            <div class="flex flex-wrap justify-between gap-2 text-xs text-gray-500 mt-1">
+                                <span id="msgCounter">0 characters · 0 pages</span>
+                                <span id="msgEncoding"></span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="field-label" for="composeSender">Sender ID</label>
+                                <select id="composeSender" class="field"><option value="">Loading…</option></select>
+                            </div>
+                            <div>
+                                <label class="field-label flex items-center gap-2" for="scheduleAt"><input type="checkbox" id="scheduleToggle" class="rounded text-burgundy"> Schedule for later</label>
+                                <input type="datetime-local" id="scheduleAt" class="field" disabled>
+                            </div>
+                        </div>
+                        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                            <button type="button" class="btn btn-ghost" id="estimateBtn"><i class="fa-solid fa-calculator"></i>Check cost</button>
+                            <button type="submit" class="btn btn-dark" id="sendBtn"><i class="fa-solid fa-paper-plane"></i>Review & send</button>
+                        </div>
+                    </form>
+                    <aside class="lg:col-span-2 space-y-4">
+                        <div class="card p-4">
+                            <h3 class="font-bold mb-2 text-sm">Preview</h3>
+                            <div class="rounded-2xl bg-gray-100 p-3">
+                                <p class="text-[11px] text-gray-500 mb-1" id="previewSender">YUMYARD</p>
+                                <div class="bg-white rounded-2xl rounded-tl-sm p-3 text-sm whitespace-pre-wrap break-words shadow-sm" id="previewText">Your message preview appears here.</div>
+                            </div>
+                        </div>
+                        <div class="card p-4" id="estimateCard" hidden>
+                            <h3 class="font-bold mb-2 text-sm">Cost estimate</h3>
+                            <dl class="grid grid-cols-2 gap-y-1 text-sm" id="estimateBody"></dl>
+                        </div>
+                        <div class="card p-4 text-xs text-gray-600 space-y-1">
+                            <p><i class="fa-solid fa-circle-info text-burgundy mr-1"></i>1 unit = 1 SMS page to 1 person. 160 characters per page (153 when longer).</p>
+                            <p>Emoji or symbols like ₵ and “smart quotes” switch to Unicode: 70 characters per page (67 when longer).</p>
+                            <p>Use <code>{first_name|Customer}</code> to personalise with a fallback.</p>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ================= BUY ================= -->
+            <section data-panel="buy" hidden>
+                <div id="topupResult" class="hidden mb-4 rounded-xl p-4 text-sm"></div>
+                <div class="card p-4 sm:p-5 mb-4">
+                    <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
+                        <div><h2 class="font-bold text-lg">Choose a package</h2><p class="text-sm text-gray-500">Bigger packages cost less per SMS. Units never expire.</p></div>
+                        <p class="text-sm text-gray-500" id="unitPrice"></p>
+                    </div>
+                    <div id="packages" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"><p class="col-span-full text-gray-500 text-sm">Loading packages…</p></div>
+                    <div class="mt-4 rounded-xl border border-dashed border-gray-300 p-3 sm:p-4 pkg-card" id="customPkg" tabindex="0">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                            <div class="flex-1"><p class="font-semibold">Custom amount</p><p class="text-xs text-gray-500" id="customHint">Buy exactly the number of units you need.</p></div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="customUnits" class="field !w-36" min="50" step="10" placeholder="Units" aria-label="Custom units">
+                                <span class="text-sm font-semibold whitespace-nowrap" id="customPrice">GH₵0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-end">
+                    <div>
+                        <span class="field-label">Pay with</span>
+                        <div class="flex gap-2">
+                            <label class="flex-1"><input type="radio" name="payMethod" value="mobile_money" class="peer sr-only" checked><span class="block text-center border rounded-lg py-2 text-sm font-medium peer-checked:border-yum-yellow peer-checked:bg-amber-50 peer-focus-visible:ring-2 peer-focus-visible:ring-yum-yellow"><i class="fa-solid fa-mobile-screen mr-1"></i>MoMo</span></label>
+                            <label class="flex-1"><input type="radio" name="payMethod" value="card" class="peer sr-only"><span class="block text-center border rounded-lg py-2 text-sm font-medium peer-checked:border-yum-yellow peer-checked:bg-amber-50 peer-focus-visible:ring-2 peer-focus-visible:ring-yum-yellow"><i class="fa-regular fa-credit-card mr-1"></i>Card</span></label>
+                        </div>
+                    </div>
+                    <div><label class="field-label" for="receiptEmail">Receipt email (optional)</label><input type="email" id="receiptEmail" class="field" placeholder="you@example.com" maxlength="120"></div>
+                    <button class="btn btn-dark w-full !py-3 sm:col-span-2 xl:col-span-1 whitespace-normal" id="checkoutBtn" disabled><i class="fa-solid fa-lock"></i><span id="checkoutLabel">Select a package</span></button>
+                </div>
+                <div class="card p-4 sm:p-5 mt-4">
+                    <div class="flex items-center justify-between mb-3"><h2 class="font-bold">Recent top-ups</h2><button class="text-sm text-burgundy hover:underline" id="reloadPayments">Refresh</button></div>
+                    <div class="overflow-x-auto"><table class="w-full text-sm min-w-[520px]"><thead class="text-xs text-gray-500"><tr><th class="text-left py-2">Date</th><th class="text-left">Reference</th><th class="text-right">Units</th><th class="text-right">Amount</th><th class="text-right">Status</th></tr></thead><tbody id="paymentsBody"></tbody></table></div>
+                </div>
+            </section>
+
+            <!-- ================= HISTORY ================= -->
+            <section data-panel="history" hidden>
+                <div class="inline-flex bg-white border border-gray-200 rounded-xl p-1 text-sm font-semibold mb-4" id="histTabs">
+                    <button class="hist-btn px-3 py-1.5 rounded-lg bg-burgundy text-white" data-h="batches">Messages</button>
+                    <button class="hist-btn px-3 py-1.5 rounded-lg text-gray-600" data-h="campaigns">Scheduled</button>
+                    <button class="hist-btn px-3 py-1.5 rounded-lg text-gray-600" data-h="wallet">Wallet</button>
+                </div>
+                <div data-h-panel="batches" class="card">
+                    <div id="batchesList" class="divide-y divide-gray-100"></div>
+                    <div class="p-3 text-center"><button class="btn btn-ghost" id="moreBatches" hidden>Load more</button></div>
+                </div>
+                <div data-h-panel="campaigns" class="card" hidden><div id="campaignsList" class="divide-y divide-gray-100"></div></div>
+                <div data-h-panel="wallet" class="card" hidden>
+                    <div class="overflow-x-auto"><table class="w-full text-sm min-w-[480px]"><thead class="text-xs text-gray-500 bg-gray-50"><tr><th class="text-left p-3">Date</th><th class="text-left p-3">Type</th><th class="text-left p-3">Description</th><th class="text-right p-3">Units</th></tr></thead><tbody id="walletBody"></tbody></table></div>
+                    <div class="p-3 text-center"><button class="btn btn-ghost" id="moreWallet" hidden>Load more</button></div>
+                </div>
+            </section>
+
+            <!-- ================= SETTINGS ================= -->
+            <section data-panel="settings" hidden>
+                <form id="smsSettingsForm" class="space-y-4">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="card p-4 sm:p-5 space-y-4">
+                            <h2 class="font-bold"><i class="fa-solid fa-id-badge text-burgundy mr-2"></i>Sender & alerts</h2>
+                            <div>
+                                <label class="field-label" for="settingsSender">Sender ID for automatic messages</label>
+                                <select id="settingsSender" class="field"></select>
+                                <p class="text-xs text-gray-500 mt-1">Request new Sender IDs in your ProfJero Connect dashboard (Messaging → Sender IDs).</p>
+                            </div>
+                            <div>
+                                <label class="field-label" for="adminPhones">Admin phones for new-order alerts</label>
+                                <input id="adminPhones" class="field" placeholder="0241234567, 0551234567" maxlength="200">
+                                <p class="text-xs text-gray-500 mt-1">Up to 5 numbers, separated by commas.</p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input id="testPhone" class="field" placeholder="Send a test SMS to…" inputmode="tel" maxlength="15" aria-label="Test phone number">
+                                <button type="button" class="btn btn-ghost" id="testBtn"><i class="fa-solid fa-vial"></i>Send test</button>
+                            </div>
+                        </div>
+                        <div class="card p-4 sm:p-5">
+                            <h2 class="font-bold mb-3"><i class="fa-solid fa-bolt text-burgundy mr-2"></i>Send automatically when…</h2>
+                            <div id="notifyToggles" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3 text-sm"></div>
+                        </div>
+                    </div>
+                    <div class="card p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h2 class="font-bold"><i class="fa-solid fa-pen-to-square text-burgundy mr-2"></i>Message templates</h2>
+                            <p class="text-xs text-gray-500">Placeholders in {braces} are filled in automatically.</p>
+                        </div>
+                        <div id="templateEditors" class="grid grid-cols-1 xl:grid-cols-2 gap-4"></div>
+                    </div>
+                    <div class="flex justify-end sticky bottom-0 py-3 bg-yum-bg/90 backdrop-blur">
+                        <button type="submit" class="btn btn-dark" id="saveSmsSettings"><i class="fa-solid fa-floppy-disk"></i>Save notification settings</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </div>
+</main>
+
+<!-- Confirm send modal -->
+<div id="confirmModal" class="modal-wrap" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+        <h3 id="confirmTitle" class="font-bold text-lg mb-3">Send this SMS?</h3>
+        <dl id="confirmBody" class="grid grid-cols-2 gap-y-1.5 text-sm mb-3"></dl>
+        <div class="rounded-xl bg-gray-50 p-3 text-sm whitespace-pre-wrap break-words max-h-40 overflow-y-auto" id="confirmMsg"></div>
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-5">
+            <button class="btn btn-ghost" id="confirmCancel">Back</button>
+            <button class="btn btn-dark" id="confirmSend"><i class="fa-solid fa-paper-plane"></i>Send now</button>
+        </div>
+    </div>
+</div>
+
+<!-- Batch detail modal -->
+<div id="batchModal" class="modal-wrap" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+    <div class="modal-card sm:!max-w-2xl">
+        <div class="flex items-center justify-between mb-3"><h3 id="batchTitle" class="font-bold text-lg">Message details</h3><button class="p-2 rounded-lg hover:bg-gray-100" id="batchClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div id="batchBody" class="text-sm"></div>
+    </div>
+</div>
+
+<script src="js/nav.js" defer></script>
+<script type="module">
+    import { initRoleNav } from './js/role-nav.js';
+    import { auth, db } from './js/firebase-config.js';
+    import { initAutoLogout } from './js/auto-logout.js';
+    import { initAdminShell } from './js/admin-shell.js';
+    import { initSmsCenter } from './js/sms.js';
+
+    initRoleNav(auth, db);
+    initAutoLogout();
+    initAdminShell();
+    initSmsCenter();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "yumyard-tests",
+  "private": true,
+  "type": "module",
+  "description": "Test harness for Yum Yard: rules, API, browser end-to-end and responsive tests",
+  "scripts": {
+    "emulators": "cd .. && firebase emulators:start --only firestore,auth --project smart-stock-6bb5c",
+    "stack": "node start-stack.mjs",
+    "test:rules": "node --test rules.test.mjs",
+    "test:api": "node --test --test-concurrency=1 api.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 e2e.test.mjs",
+    "test:responsive": "node responsive.mjs",
+    "test": "node --test --test-concurrency=1 rules.test.mjs api.test.mjs e2e.test.mjs && node responsive.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "3.0.4",
+    "@fortawesome/fontawesome-free": "6.5.2",
+    "@tailwindcss/container-queries": "0.1.1",
+    "@tailwindcss/forms": "0.5.9",
+    "chart.js": "4.4.1",
+    "firebase": "10.7.1",
+    "firebase-tools": "13.29.1",
+    "playwright": "1.49.1",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.17",
+    "wrangler": "3.114.0"
+  }
+}

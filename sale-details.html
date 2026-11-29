@@ -343,6 +343,9 @@
                         <button onclick="window.downloadReceipt()" class="px-4 md:px-6 py-2 md:py-3 bg-yum-yellow rounded-lg font-bold text-gray-900 hover:bg-yellow-400 flex items-center gap-2 transition-colors shadow-sm text-xs md:text-sm">
                             <i class="fa-solid fa-download"></i> Download
                         </button>
+                        <button id="smsReceiptBtn" hidden class="px-4 md:px-6 py-2 md:py-3 bg-burgundy text-white rounded-lg font-bold hover:opacity-90 flex items-center gap-2 transition-colors shadow-sm text-xs md:text-sm">
+                            <i class="fa-solid fa-comment-sms"></i> SMS Receipt
+                        </button>
                     </div>
                 </div>
 
@@ -374,6 +377,8 @@
     import { initRoleNav } from './js/role-nav.js';
     import { auth, db } from './js/firebase-config.js';
     import { initSaleDetails } from './js/sale-details.js';
+    import { initSaleDetailsReceipt } from './js/sms-receipt.js';
+    initSaleDetailsReceipt();
 
     // ============================================================
     // INIT ROLE NAV (updates header and nav visibility)

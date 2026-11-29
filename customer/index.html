@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+    <title>Yum Yard – Order Online</title>
+    <meta name="description" content="Order delicious local food from Yum Yard for delivery or pickup. Book a table or catering."/>
+    <meta name="theme-color" content="#7a111a"/>
+    <link rel="icon" href="/images/yumyard-logo-bg.png"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <script>tailwind.config = { theme: { extend: { colors: { burgundy: '#7a111a', 'burgundy-dark': '#5a0c13', 'yum-yellow': '#ffd000' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } };</script>
+    <link href="/customer/customer.css" rel="stylesheet"/>
+</head>
+<body class="min-h-screen">
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- Header -->
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#f0ebe3]">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <a href="/customer/" class="flex items-center gap-2 min-w-0">
+            <img src="/images/yumyard-logo-bg.png" alt="Yum Yard" class="h-10 w-auto"/>
+        </a>
+        <nav class="flex items-center gap-1 sm:gap-2">
+            <a href="#menu" class="hidden md:inline-flex c-btn !px-3 text-gray-700 hover:bg-gray-100">Menu</a>
+            <a href="#services" class="hidden md:inline-flex c-btn !px-3 text-gray-700 hover:bg-gray-100" id="navServices">Bookings & Catering</a>
+            <a href="/customer/track.html" class="c-btn !px-3 text-gray-700 hover:bg-gray-100" aria-label="Track order"><i class="fa-solid fa-location-crosshairs"></i><span class="hidden sm:inline">Track</span></a>
+            <button id="accountBtn" class="c-btn !px-3 text-gray-700 hover:bg-gray-100" aria-label="Account"><i class="fa-regular fa-user text-lg"></i></button>
+            <button id="cartBtn" class="c-btn c-btn-dark !px-3 sm:!px-4 relative" aria-label="Open cart">
+                <i class="fa-solid fa-bag-shopping"></i><span class="hidden sm:inline">Cart</span>
+                <span id="cartCount" class="absolute -top-1.5 -right-1.5 bg-yum-yellow text-gray-900 text-[11px] font-bold min-w-[1.3rem] h-[1.3rem] rounded-full flex items-center justify-center px-1 border-2 border-white" hidden>0</span>
+            </button>
+        </nav>
+    </div>
+</header>
+
+<!-- Hero -->
+<section class="hero-pattern text-white">
+    <div class="max-w-6xl mx-auto px-4 py-8 sm:py-12 md:py-14 grid md:grid-cols-2 gap-6 items-center">
+        <div>
+            <div id="storeBadge" class="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1 text-xs sm:text-sm font-medium mb-3"><span class="w-2 h-2 rounded-full bg-gray-300"></span>Checking opening hours…</div>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold leading-tight" id="heroTitle">Local food.<br/><span class="text-yum-yellow">Big satisfaction.</span></h1>
+            <p class="mt-3 text-white/80 text-sm sm:text-base max-w-md" id="heroSub">Order your favourite Yum Yard meals for delivery or pickup — fresh, fast and tracked live.</p>
+            <div class="flex flex-wrap gap-2 mt-5">
+                <a href="#menu" class="c-btn c-btn-primary !py-3 !px-5"><i class="fa-solid fa-utensils"></i>Order now</a>
+                <a href="#services" class="c-btn bg-white/10 hover:bg-white/20 text-white !py-3 !px-5" id="heroServices"><i class="fa-regular fa-calendar-check"></i>Book a table</a>
+            </div>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 mt-5 text-xs sm:text-sm text-white/75" id="heroFacts"></div>
+        </div>
+        <div class="hidden md:flex justify-end">
+            <img src="/images/food.png" alt="" class="max-h-72 lg:max-h-80 w-auto drop-shadow-2xl" onerror="this.remove()"/>
+        </div>
+    </div>
+</section>
+
+<div id="announcement" class="bg-yum-yellow text-gray-900 text-center text-sm font-semibold px-4 py-2" hidden></div>
+<div id="closedBanner" class="bg-red-50 text-red-800 text-center text-sm px-4 py-3 border-b border-red-100" hidden></div>
+
+<!-- Menu -->
+<main id="menu" class="max-w-6xl mx-auto px-4 py-6 sm:py-8 scroll-mt-16">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+        <div><h2 class="text-2xl font-extrabold">Our menu</h2><p class="text-sm text-gray-500">Tap a dish to add it to your order.</p></div>
+        <div class="relative sm:w-72">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            <input id="search" type="search" class="c-field !pl-10" placeholder="Search dishes" aria-label="Search dishes"/>
+        </div>
+    </div>
+    <div class="sticky top-16 z-30 bg-[#faf7f2] py-2 -mx-4 px-4">
+        <div id="categories" class="scroll-x flex gap-2"></div>
+    </div>
+    <div id="menuGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mt-3">
+        <div class="col-span-full text-center py-16 text-gray-500"><span class="c-spin"></span><p class="mt-2 text-sm">Loading menu…</p></div>
+    </div>
+</main>
+
+<!-- Services -->
+<section id="services" class="bg-white border-y border-[#f0ebe3] scroll-mt-16">
+    <div class="max-w-6xl mx-auto px-4 py-10">
+        <h2 class="text-2xl font-extrabold">Bookings & catering</h2>
+        <p class="text-sm text-gray-500 mb-5">Planning something? Send a request and we will confirm by SMS.</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="serviceCards">
+            <button class="svc-card text-left rounded-2xl border border-[#f0ebe3] p-4 hover:shadow-md transition bg-[#fffdf8]" data-svc="reservation">
+                <i class="fa-solid fa-chair text-2xl text-burgundy"></i><p class="font-bold mt-3">Reserve a table</p><p class="text-xs text-gray-500 mt-1">Dine in with family & friends.</p></button>
+            <button class="svc-card text-left rounded-2xl border border-[#f0ebe3] p-4 hover:shadow-md transition bg-[#fffdf8]" data-svc="catering">
+                <i class="fa-solid fa-bowl-food text-2xl text-burgundy"></i><p class="font-bold mt-3">Catering</p><p class="text-xs text-gray-500 mt-1">Weddings, funerals, parties.</p></button>
+            <button class="svc-card text-left rounded-2xl border border-[#f0ebe3] p-4 hover:shadow-md transition bg-[#fffdf8]" data-svc="event">
+                <i class="fa-solid fa-champagne-glasses text-2xl text-burgundy"></i><p class="font-bold mt-3">Host an event</p><p class="text-xs text-gray-500 mt-1">Birthdays & celebrations at Yum Yard.</p></button>
+            <button class="svc-card text-left rounded-2xl border border-[#f0ebe3] p-4 hover:shadow-md transition bg-[#fffdf8]" data-svc="bulk">
+                <i class="fa-solid fa-boxes-stacked text-2xl text-burgundy"></i><p class="font-bold mt-3">Bulk / office orders</p><p class="text-xs text-gray-500 mt-1">Lunch for your team, delivered.</p></button>
+        </div>
+    </div>
+</section>
+
+<footer class="max-w-6xl mx-auto px-4 py-8 text-sm text-gray-500 grid sm:grid-cols-3 gap-4 pb-28 md:pb-8">
+    <div><img src="/images/yumyard-logo-bg.png" alt="Yum Yard" class="h-10 w-auto mb-2"/><p id="footTagline">Local food. Big satisfaction.</p></div>
+    <div><p class="font-semibold text-gray-700 mb-1">Opening hours</p><p id="footHours">—</p></div>
+    <div><p class="font-semibold text-gray-700 mb-1">Contact</p><p id="footContact">—</p></div>
+</footer>
+
+<!-- Mobile cart bar -->
+<div id="cartBar" class="fixed bottom-0 inset-x-0 z-40 p-3 md:hidden" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom));" hidden>
+    <button class="c-btn c-btn-dark w-full !py-3.5 !rounded-2xl shadow-xl justify-between" id="cartBarBtn">
+        <span class="flex items-center gap-2"><span class="bg-white/20 rounded-lg px-2 py-0.5 text-sm" id="cartBarCount">0</span> View order</span>
+        <span id="cartBarTotal">GH₵0.00</span>
+    </button>
+</div>
+
+<!-- Item modal -->
+<div id="itemModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
+    <div class="modal-panel !p-0">
+        <div id="itemImg" class="item-img !aspect-[16/9] rounded-t-[1.4rem] sm:rounded-t-[1.4rem] relative">
+            <button class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 shadow flex items-center justify-center" data-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-5">
+            <h3 id="itemTitle" class="text-xl font-extrabold"></h3>
+            <p id="itemDesc" class="text-sm text-gray-500 mt-1"></p>
+            <p id="itemPrice" class="text-lg font-bold text-burgundy mt-2"></p>
+            <fieldset id="itemOptions" class="mt-4 space-y-2"></fieldset>
+            <label class="c-label mt-4" for="itemNote">Special request (optional)</label>
+            <input id="itemNote" class="c-field" maxlength="120" placeholder="e.g. extra pepper, no onions"/>
+            <div class="flex items-center gap-3 mt-5">
+                <div class="qty"><button id="qtyMinus" aria-label="Less"><i class="fa-solid fa-minus"></i></button><span id="qtyVal">1</span><button id="qtyPlus" aria-label="More"><i class="fa-solid fa-plus"></i></button></div>
+                <button id="addToCart" class="c-btn c-btn-primary flex-1 !py-3">Add to order</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cart / checkout sheet -->
+<div id="sheetOverlay" class="overlay"></div>
+<aside id="cartSheet" class="sheet" aria-hidden="true" aria-labelledby="sheetTitle">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <button id="sheetBack" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center" aria-label="Back" hidden><i class="fa-solid fa-arrow-left"></i></button>
+        <h2 id="sheetTitle" class="font-extrabold text-lg flex-1 px-2">Your order</h2>
+        <button id="sheetClose" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- step: cart -->
+    <div data-step="cart" class="flex-1 overflow-y-auto px-5 py-4">
+        <div id="cartEmpty" class="text-center py-16 text-gray-500"><i class="fa-solid fa-bag-shopping text-4xl text-gray-300"></i><p class="mt-3">Your cart is empty.</p><button class="c-btn c-btn-ghost mt-4" data-close-sheet>Browse menu</button></div>
+        <ul id="cartList" class="divide-y divide-gray-100"></ul>
+    </div>
+
+    <!-- step: checkout -->
+    <form data-step="checkout" class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="checkoutForm" novalidate hidden>
+        <div class="seg" id="fulfillSeg">
+            <button type="button" data-f="delivery"><i class="fa-solid fa-motorcycle"></i>Delivery</button>
+            <button type="button" data-f="pickup"><i class="fa-solid fa-bag-shopping"></i>Pickup</button>
+        </div>
+        <p id="pickupInfo" class="text-sm text-gray-600 bg-gray-50 rounded-xl p-3" hidden></p>
+        <div class="grid gap-3">
+            <div><label class="c-label" for="c_name">Your name</label><input id="c_name" class="c-field" autocomplete="name" maxlength="60" required></div>
+            <div><label class="c-label" for="c_phone">Phone number</label><input id="c_phone" class="c-field" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" maxlength="15" required>
+                <p class="text-xs text-gray-500 mt-1">We will send order updates to this number by SMS.</p></div>
+            <div><label class="c-label" for="c_email">Email (optional)</label><input id="c_email" type="email" class="c-field" autocomplete="email" maxlength="120"></div>
+            <div data-delivery><label class="c-label" for="c_address">Delivery address</label><input id="c_address" class="c-field" autocomplete="street-address" maxlength="200" placeholder="House no., street, area"></div>
+            <div data-delivery><label class="c-label" for="c_landmark">Nearest landmark (optional)</label><input id="c_landmark" class="c-field" maxlength="120" placeholder="e.g. opposite Total filling station"></div>
+            <div><label class="c-label" for="c_notes">Note for the kitchen (optional)</label><textarea id="c_notes" class="c-field" rows="2" maxlength="300"></textarea></div>
+        </div>
+        <div>
+            <span class="c-label">Payment</span>
+            <div class="grid gap-2" id="payOptions"></div>
+            <p id="momoInfo" class="text-xs text-gray-600 mt-2" hidden></p>
+        </div>
+        <label class="flex items-start gap-2 text-sm text-gray-600"><input type="checkbox" id="c_optin" class="mt-1 rounded text-[#7a111a]"> Send me Yum Yard offers by SMS</label>
+        <p id="checkoutErr" class="text-sm text-red-600 bg-red-50 rounded-xl p-3" role="alert" hidden></p>
+    </form>
+
+    <!-- step: done -->
+    <div data-step="done" class="flex-1 overflow-y-auto px-5 py-8 text-center" hidden>
+        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl"><i class="fa-solid fa-check"></i></div>
+        <h3 class="text-2xl font-extrabold mt-4">Order placed!</h3>
+        <p class="text-gray-500 mt-1">Your order code</p>
+        <p class="text-3xl font-extrabold tracking-widest text-burgundy mt-1" id="doneCode">—</p>
+        <p class="text-sm text-gray-600 mt-3" id="doneText"></p>
+        <a id="doneTrack" href="/customer/track.html" class="c-btn c-btn-dark w-full !py-3 mt-6"><i class="fa-solid fa-location-crosshairs"></i>Track my order</a>
+        <button class="c-btn c-btn-ghost w-full mt-2" data-close-sheet>Back to menu</button>
+        <p class="text-xs text-gray-500 mt-4" id="doneSignup"></p>
+    </div>
+
+    <!-- footer -->
+    <div id="sheetFooter" class="border-t border-gray-100 px-5 py-4 bg-white" style="padding-bottom: max(1rem, env(safe-area-inset-bottom));">
+        <dl class="text-sm space-y-1 mb-3">
+            <div class="flex justify-between"><dt class="text-gray-500">Subtotal</dt><dd id="sumSubtotal">GH₵0.00</dd></div>
+            <div class="flex justify-between" id="sumDeliveryRow"><dt class="text-gray-500">Delivery</dt><dd id="sumDelivery">GH₵0.00</dd></div>
+            <div class="flex justify-between text-base font-extrabold"><dt>Total</dt><dd id="sumTotal">GH₵0.00</dd></div>
+        </dl>
+        <p id="minOrderNote" class="text-xs text-amber-700 mb-2" hidden></p>
+        <button id="primaryBtn" class="c-btn c-btn-primary w-full !py-3.5 text-base">Checkout</button>
+    </div>
+</aside>
+
+<!-- Service request modal -->
+<div id="svcModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="svcTitle">
+    <div class="modal-panel">
+        <div class="flex items-center justify-between mb-3"><h3 id="svcTitle" class="text-lg font-extrabold">Request</h3><button data-close class="w-9 h-9 rounded-full hover:bg-gray-100" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <form id="svcForm" class="grid grid-cols-2 gap-3" novalidate>
+            <div class="col-span-2"><label class="c-label" for="s_name">Your name</label><input id="s_name" class="c-field" maxlength="60" autocomplete="name" required></div>
+            <div class="col-span-2"><label class="c-label" for="s_phone">Phone</label><input id="s_phone" class="c-field" inputmode="tel" autocomplete="tel" maxlength="15" placeholder="024 123 4567" required></div>
+            <div class="col-span-2 sm:col-span-1"><label class="c-label" for="s_date">Date</label><input id="s_date" type="date" class="c-field" required></div>
+            <div class="col-span-2 sm:col-span-1"><label class="c-label" for="s_time">Time</label><input id="s_time" type="time" class="c-field"></div>
+            <div class="col-span-2" id="s_guestsWrap"><label class="c-label" for="s_guests">Number of guests</label><input id="s_guests" type="number" min="1" max="5000" class="c-field"></div>
+            <div class="col-span-2"><label class="c-label" for="s_details">Details</label><textarea id="s_details" rows="3" maxlength="1000" class="c-field" placeholder="Menu ideas, venue, budget, anything we should know"></textarea></div>
+            <div class="col-span-2"><label class="c-label" for="s_email">Email (optional)</label><input id="s_email" type="email" class="c-field" maxlength="120"></div>
+            <p id="svcErr" class="col-span-2 text-sm text-red-600 bg-red-50 rounded-xl p-3" role="alert" hidden></p>
+            <button class="c-btn c-btn-dark col-span-2 !py-3" id="svcSubmit">Send request</button>
+        </form>
+        <div id="svcDone" class="text-center py-6" hidden>
+            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-2xl"><i class="fa-solid fa-check"></i></div>
+            <p class="font-extrabold text-lg mt-3">Request sent!</p>
+            <p class="text-sm text-gray-600 mt-1">Reference <b id="svcCode"></b>. We will contact you soon to confirm.</p>
+            <button class="c-btn c-btn-ghost mt-4" data-close>Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Account modal -->
+<div id="accountModal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-panel relative">
+        <button data-close class="absolute top-3 right-3 w-9 h-9 rounded-full hover:bg-gray-100" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        <div id="accountBody"></div>
+    </div>
+</div>
+
+<script type="module" src="/customer/js/shop.js"></script>
+</body>
+</html>

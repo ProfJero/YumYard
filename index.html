@@ -324,7 +324,17 @@
 
         if (!uid) uid = authUser.uid;
 
-        const userDoc = await getDoc(doc(db, 'users', uid));
+        let userDoc;
+        try {
+          userDoc = await getDoc(doc(db, 'users', uid));
+        } catch (readErr) {
+          redirecting = true; // block the auth observer while we sign out
+          await signOut(auth);
+          redirecting = false;
+          showToast('That account is not a staff account.', 'fa-regular fa-circle-exclamation', 'text-red-400');
+          setLoading(false);
+          return;
+        }
         if (!userDoc.exists()) {
           await signOut(auth);
           showToast('User data missing. Contact admin.', 'fa-regular fa-circle-exclamation', 'text-red-400');
@@ -420,6 +430,15 @@
     });
 
     form.addEventListener('submit', handleLogin);
+
+    // Explain why the user was sent back to the login page
+    const reason = new URLSearchParams(location.search).get('reason');
+    const reasonMsg = {
+      not_staff: 'That account is not a staff account. Customers can order at /customer/',
+      disabled: 'Your staff account has been disabled. Contact the admin.',
+      auto_logout: 'You were logged out by a scheduled logout.',
+    }[reason];
+    if (reasonMsg) setTimeout(() => showToast(reasonMsg, 'fa-solid fa-circle-info', 'text-sky-300'), 300);
 
     console.log('✅ Login system ready with username support, rate limiting, and no redirect loop.');
   </script>

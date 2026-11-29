@@ -141,8 +141,13 @@
         }
 
         @media (max-width: 1024px) {
+            /* Tabs on top, panels below (instead of side by side) */
+            .settings-layout { flex-direction: column; gap: 0.75rem; }
+            .settings-layout > .flex-1 { min-height: 0; padding-right: 0; }
             .settings-sidebar {
                 width: 100%;
+                overflow-y: hidden;
+                scrollbar-width: none;
                 flex-direction: row;
                 overflow-x: auto;
                 padding: 0.5rem;
@@ -318,7 +323,7 @@
     </header>
 
     <!-- Settings Content -->
-    <div class="flex-1 flex overflow-hidden p-3 sm:p-4 md:p-6 gap-4 md:gap-6 bg-yum-bg">
+    <div class="settings-layout flex-1 flex min-h-0 overflow-hidden p-3 sm:p-4 md:p-6 gap-4 md:gap-6 bg-yum-bg">
         <!-- Settings Sub-navigation -->
         <aside class="settings-sidebar bg-white rounded-2xl shadow-sm border border-yum-border overflow-y-auto shrink-0 py-3 px-3 w-64 lg:w-64">
             <ul class="space-y-1 settings-nav">

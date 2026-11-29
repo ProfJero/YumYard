@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/api/*", "/functions/*", "/tests/*", "/.wrangler/*", "/.git/*", "/node_modules/*", "/firestore.rules", "/firebase.json", "/.firebaserc", "/package.json", "/package-lock.json", "/README.md", "/SETUP.md", "/.dev.vars", "/wrangler.toml"],
+  "exclude": []
+}

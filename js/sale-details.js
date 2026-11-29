@@ -177,6 +177,7 @@ async function loadSaleDetails(saleIdParam) {
         }
 
         saleData = { id: saleDoc.id, ...saleDoc.data() };
+        window._yySale = saleData;
         renderSaleDetails();
 
     } catch (error) {

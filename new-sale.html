@@ -261,6 +261,9 @@
                     <input id="customerPhone" class="w-full py-1 px-2 border border-gray-200 rounded-lg focus:ring-yum-yellow focus:border-yum-yellow bg-white text-xs" type="tel" placeholder="e.g. 0544603124"/>
                 </div>
             </div>
+            <label id="smsReceiptRow" class="flex items-center gap-2 text-[11px] sm:text-xs text-gray-700" hidden>
+                <input type="checkbox" id="smsReceiptToggle" class="rounded text-burgundy focus:ring-yum-yellow"> <i class="fa-solid fa-comment-sms text-burgundy"></i> Send SMS receipt to this phone
+            </label>
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-[10px] sm:text-xs font-medium text-gray-700 mb-0.5">Payment Status</label>
@@ -462,6 +465,8 @@
     import { initRoleNav } from './js/role-nav.js';
     import { auth, db } from './js/firebase-config.js';
     import { initNewSale } from './js/new-sale.js';
+    import { initNewSaleReceipt } from './js/sms-receipt.js';
+    initNewSaleReceipt();
     import { initAutoLogout } from './js/auto-logout.js';
 
     initRoleNav(auth, db);

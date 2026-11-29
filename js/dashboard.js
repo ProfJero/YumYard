@@ -88,9 +88,14 @@ function formatDate(dateString) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function formatTime(dateString) {
-  const date = new Date(dateString);
-  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+function formatTime(value) {
+  // Firestore Timestamps (from serverTimestamp()) need .toDate(); strings/numbers go through Date.
+  const date = value && typeof value.toDate === 'function' ? value.toDate()
+    : value && typeof value.seconds === 'number' ? new Date(value.seconds * 1000)
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  return date.toDateString() === new Date().toDateString() ? time : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
 }
 
 function getGreeting() {
@@ -489,15 +494,39 @@ function loadLowStock() {
 // ============================================================
 // NOTIFICATIONS
 // ============================================================
-function loadNotifications() {
-  if (notificationList) {
-    notificationList.innerHTML = `
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+}
+
+let notifOrders = [], notifServices = [], notifStarted = false;
+
+function renderNotifications() {
+  if (!notificationList) return;
+  const items = [
+    ...notifOrders.map((o) => ({ at: o.createdAt, html: `<a href="online-orders.html" class="notification-item block"><p class="text-xs sm:text-sm font-semibold"><i class="fa-solid fa-mobile-screen-button text-burgundy mr-1"></i>New online order ${escapeHtml(o.orderCode)}</p><p class="text-[10px] sm:text-xs text-gray-500">${escapeHtml(o.customerName)} · GH₵${(Number(o.totalAmount) || 0).toFixed(2)} · ${o.fulfillment === 'delivery' ? 'Delivery' : 'Pickup'}</p></a>` })),
+    ...notifServices.map((r) => ({ at: r.createdAt, html: `<a href="online-orders.html?tab=services" class="notification-item block"><p class="text-xs sm:text-sm font-semibold"><i class="fa-regular fa-calendar-check text-burgundy mr-1"></i>Booking request ${escapeHtml(r.requestCode)}</p><p class="text-[10px] sm:text-xs text-gray-500">${escapeHtml(r.name)} · ${escapeHtml(r.date)} ${escapeHtml(r.time || '')}</p></a>` })),
+  ].sort((a, b) => ((b.at?.toMillis?.() || 0) - (a.at?.toMillis?.() || 0)));
+  const badge = document.querySelector('#notificationToggle span');
+  if (badge) { badge.textContent = items.length > 99 ? '99+' : String(items.length); badge.style.display = items.length ? '' : 'none'; }
+  notificationList.innerHTML = items.length ? items.slice(0, 20).map((i) => i.html).join('') : `
       <div class="text-center text-gray-500 py-4 text-sm">
         <i class="fa-regular fa-bell-slash text-xl block mb-2"></i>
-        No notifications yet
-      </div>
-    `;
-  }
+        No new orders or bookings
+      </div>`;
+}
+
+function loadNotifications() {
+  renderNotifications();
+  if (notifStarted) return;
+  notifStarted = true;
+  onSnapshot(query(collection(db, 'onlineOrders'), where('status', '==', 'pending'), limit(50)), (snap) => {
+    notifOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderNotifications();
+  }, (err) => console.warn('Online order notifications unavailable:', err.message));
+  onSnapshot(query(collection(db, 'serviceRequests'), where('status', '==', 'new'), limit(50)), (snap) => {
+    notifServices = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderNotifications();
+  }, (err) => console.warn('Booking notifications unavailable:', err.message));
 }
 
 // ============================================================

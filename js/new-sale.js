@@ -378,6 +378,10 @@ function calculateTotals() {
     }
 }
 
+function escapeHtml(v) {
+    return String(v ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+}
+
 function formatCurrency(amount) {
     return `GH₵${parseFloat(amount || 0).toFixed(2)}`;
 }
@@ -441,8 +445,8 @@ function renderPendingOrders() {
         const deliveryStatus = order.deliveryStatus || 'pending';
         const paymentIcon = paymentStatus === 'paid' ? 'fa-circle-check text-green-500' : 'fa-clock text-yellow-500';
         const deliveryIcon = deliveryStatus === 'delivered' ? 'fa-circle-check text-green-500' : 'fa-clock text-yellow-500';
-        const customer = order.customerName || 'Guest';
-        const phone = order.customerPhone || '';
+        const customer = escapeHtml(order.customerName || 'Guest');
+        const phone = escapeHtml(order.customerPhone || '');
         const total = order.totalAmount || 0;
         const orderDate = order.createdAt ? new Date(order.createdAt.toDate ? order.createdAt.toDate() : order.createdAt).toLocaleString() : 'Unknown';
 
@@ -820,11 +824,13 @@ async function completeSale() {
         if (isEditing) {
             // Update existing order
             await updateDoc(doc(db, 'sales', editingOrderId), saleData);
+            if (window.yyAfterSale) window.yyAfterSale(editingOrderId, custPhone, overallStatus === 'completed');
             showToast(`Order updated! Total: ${formatCurrency(total)}`);
             editingOrderId = null;
         } else {
             // Create new order
-            await addDoc(collection(db, 'sales'), saleData);
+            const saleRef = await addDoc(collection(db, 'sales'), saleData);
+            if (window.yyAfterSale) window.yyAfterSale(saleRef.id, custPhone, overallStatus === 'completed');
             showToast(`Sale ${overallStatus === 'pending' ? 'saved as pending' : 'completed'}! Total: ${formatCurrency(total)}`);
         }
 

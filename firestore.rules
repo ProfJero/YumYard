@@ -1,0 +1,135 @@
+rules_version = '2';
+
+// ============================================================================
+// Yum Yard — Firestore security rules
+// Deploy with:  firebase deploy --only firestore:rules
+//
+// Key ideas
+//  * Signing in is NOT enough: anyone can create a Firebase Auth account with
+//    the public web API key, so staff data requires a document in /users with
+//    isActive != false (or a legacy /admins doc).
+//  * Online orders and service requests are created ONLY by the server
+//    (Cloudflare Pages Functions using a service account, which bypasses these
+//    rules). That way prices are always taken from the real menu.
+//  * Customers can read their own orders (for live tracking) and their profile.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(uid())); }
+    function hasUserDoc() { return signedIn() && exists(/databases/$(database)/documents/users/$(uid())); }
+    function isLegacyAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(uid())); }
+    function isStaff() { return (hasUserDoc() && userDoc().data.get('isActive', true) != false) || isLegacyAdmin(); }
+    function isAdmin() { return (hasUserDoc() && userDoc().data.get('role', 'staff') == 'admin' && userDoc().data.get('isActive', true) != false) || isLegacyAdmin(); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function systemHasAdmin() { return exists(/databases/$(database)/documents/config/system); }
+
+    // ---------------- staff accounts ----------------
+    match /users/{userId} {
+      allow read: if isStaff() && (uid() == userId || isAdmin());
+      // staff can list other staff (sales page shows who made a sale)
+      allow list: if isStaff();
+      // First-run bootstrap (admin-setup.html): the very first admin creates themselves.
+      allow create: if (isAdmin())
+                    || (signedIn() && uid() == userId && !systemHasAdmin() && request.resource.data.role == 'admin');
+      // Admins manage staff; staff may update their own login/session fields but never their role/status.
+      allow update: if isAdmin()
+                    || (isStaff() && uid() == userId && !changed().hasAny(['role', 'isActive', 'uid', 'email', 'username']));
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow read: if signedIn() && uid() == userId;
+      allow write: if false;
+    }
+
+    // Username → email lookup happens before sign-in, so single-document reads are public.
+    // Listing all usernames is NOT allowed.
+    match /usernames/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() || (signedIn() && !systemHasAdmin() && request.resource.data.uid == uid());
+      allow update, delete: if isAdmin();
+    }
+
+    // Failed-login counters are written before sign-in by the login page.
+    match /loginAttempts/{userId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if request.resource.data.keys().hasOnly(['failedAttempts', 'lockedUntil', 'lastAttempt'])
+                            && request.resource.data.get('failedAttempts', 0) is int
+                            && request.resource.data.get('failedAttempts', 0) >= 0
+                            && request.resource.data.get('failedAttempts', 0) <= 1000;
+      allow delete: if isAdmin();
+    }
+
+    // ---------------- configuration ----------------
+    match /config/system {
+      allow get: if true;   // admin-setup.html checks hasAdmin before signing in
+      allow create: if signedIn() && !systemHasAdmin() && isAdmin();
+      allow update, delete: if isAdmin();
+    }
+    match /config/{docId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // ---------------- business data (staff) ----------------
+    match /menu/{id}     { allow read, write: if isStaff(); }
+    match /stock/{id}    { allow read, write: if isStaff(); }
+    match /sales/{id} {
+      allow read, create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+    match /expenses/{id} {
+      allow read, create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+    match /auditLog/{id} {
+      allow read: if isAdmin();
+      allow create: if isStaff();
+      allow update, delete: if false;
+    }
+
+    // ---------------- online ordering ----------------
+    match /onlineOrders/{orderId} {
+      // Staff see everything; customers see only their own orders.
+      allow read: if isStaff() || (signedIn() && resource.data.customerUid == uid());
+      allow create: if false;   // server only (re-prices from the menu)
+      allow update: if isStaff()
+                    && !changed().hasAny(['orderCode', 'customerUid', 'items', 'subtotal', 'createdAt', 'source']);
+      allow delete: if isAdmin();
+    }
+
+    match /serviceRequests/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.customerUid == uid());
+      allow create: if false;   // server only
+      allow update: if isStaff() && !changed().hasAny(['requestCode', 'customerUid', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // Customer profiles (customer portal accounts). Staff can read them for SMS marketing.
+    match /customers/{customerId} {
+      allow read: if (signedIn() && uid() == customerId) || isStaff();
+      allow create, update: if signedIn() && uid() == customerId
+                            && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'lastAddress', 'landmark', 'marketingOptIn', 'createdAt', 'updatedAt', 'lastOrderAt'])
+                            && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 60
+                            && request.resource.data.get('phone', '') is string && request.resource.data.get('phone', '').size() <= 15
+                            && request.resource.data.get('lastAddress', '') is string && request.resource.data.get('lastAddress', '').size() <= 200;
+      allow delete: if signedIn() && uid() == customerId;
+    }
+
+    // SMS history written by the server; admins can read it.
+    match /smsLog/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

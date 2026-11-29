@@ -1,8 +1,44 @@
 // js/role-nav.js
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { doc, getDoc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-let currentRole = 'staff';
+let currentRole = 'none';
+let onlineUnsub = null;
+let lastPendingCount = null;
+
+// Pages only admins may open (staff are sent to the dashboard).
+const ADMIN_PAGES = ['menu', 'expenses', 'reports', 'sms'];
+
+function currentPageName() {
+  const p = window.location.pathname.replace(/\/$/, '').split('/').pop() || 'dashboard';
+  return p.replace(/\.html$/, '');
+}
+
+function setOnlineBadges(count) {
+  document.querySelectorAll('.online-orders-badge').forEach((b) => {
+    b.textContent = count > 99 ? '99+' : String(count);
+    b.classList.toggle('hidden', !count);
+    b.classList.toggle('inline-flex', !!count);
+  });
+}
+
+function watchOnlineOrders(db) {
+  if (onlineUnsub) return;
+  try {
+    const q = query(collection(db, 'onlineOrders'), where('status', '==', 'pending'));
+    onlineUnsub = onSnapshot(q, (snap) => {
+      const count = snap.size;
+      window._yumPendingOnline = count;
+      setOnlineBadges(count);
+      if (lastPendingCount !== null && count > lastPendingCount && currentPageName() !== 'online-orders') {
+        try { new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play().catch(() => {}); } catch {}
+        const t = document.getElementById('toast'); const m = document.getElementById('toastMsg');
+        if (t && m) { m.textContent = 'New online order received!'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 4000); }
+      }
+      lastPendingCount = count;
+    }, () => {});
+  } catch (e) { console.warn('online order badge disabled', e); }
+}
 
 function applyRoleBasedVisibility(role) {
   const navLinks = document.querySelectorAll('[data-role]');
@@ -57,18 +93,35 @@ export function initRoleNav(auth, db) {
           }
         }
 
+        if (userData && userData.isActive === false) {
+          await signOut(auth);
+          window.location.href = '/index.html?reason=disabled';
+          return;
+        }
+
         if (userData) {
           const role = userData.role || 'staff';
           currentRole = role;
           window._yumUserRole = role;
           applyRoleBasedVisibility(role);
           updateUserProfile(userData);
+          watchOnlineOrders(db);
+          if (role !== 'admin' && ADMIN_PAGES.includes(currentPageName())) {
+            window.location.href = '/dashboard.html';
+          }
         } else {
-          currentRole = 'staff';
-          applyRoleBasedVisibility('staff');
+          // Signed in but not a staff member (e.g. a customer-portal account): not allowed here.
+          await signOut(auth);
+          window.location.href = '/index.html?reason=not_staff';
         }
       } catch (error) {
         console.error('Error fetching user role:', error);
+        if (error && error.code === 'permission-denied') {
+          // Security rules only let staff read their profile → this is not a staff account.
+          await signOut(auth);
+          window.location.href = '/index.html?reason=not_staff';
+          return;
+        }
         applyRoleBasedVisibility('staff');
       }
     } else {
@@ -78,6 +131,6 @@ export function initRoleNav(auth, db) {
   });
 
   // Expose re‑apply function for when nav is loaded asynchronously
-  window._yumReapplyNav = () => applyRoleBasedVisibility(currentRole);
+  window._yumReapplyNav = () => { applyRoleBasedVisibility(currentRole); setOnlineBadges(window._yumPendingOnline || 0); };
   window.applyNavVisibility = applyRoleBasedVisibility;
 }

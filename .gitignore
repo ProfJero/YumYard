@@ -1,0 +1,9 @@
+node_modules/
+tests/node_modules
+tests/output/
+.dev.vars
+*.log
+.wrangler/tmp/
+.wrangler/state/
+firebase-debug.log
+firestore-debug.log
