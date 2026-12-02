@@ -1,4 +1,5 @@
 // customer/js/shop.js — menu, cart, checkout and service requests
+import { optimizedImage } from '/js/cloudinary.js';
 import { $, esc, money, api, toast, store, uuid, normalizePhone, localPhone, onUser, initAccountUi, profile as initialProfile } from './common.js';
 
 const CART_KEY = 'yy_cart_v1';
@@ -70,7 +71,7 @@ function renderMenu() {
   }
   $('menuGrid').innerHTML = list.map((i) => `
     <button class="item-card text-left" data-item="${esc(i.id)}">
-      <div class="item-img">${i.image ? `<img src="${esc(i.image)}" alt="${esc(i.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'fa-solid fa-utensils text-3xl text-[#e7c9cc]'}))">` : '<i class="fa-solid fa-utensils text-3xl text-[#e7c9cc]"></i>'}</div>
+      <div class="item-img">${i.image ? `<img src="${esc(optimizedImage(i.image, 480))}" alt="${esc(i.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'fa-solid fa-utensils text-3xl text-[#e7c9cc]'}))">` : '<i class="fa-solid fa-utensils text-3xl text-[#e7c9cc]"></i>'}</div>
       <div class="p-3 flex flex-col flex-1">
         <p class="font-bold text-sm sm:text-base leading-snug line-clamp-2">${esc(i.name)}</p>
         ${i.description ? `<p class="text-xs text-gray-500 mt-0.5 line-clamp-2">${esc(i.description)}</p>` : ''}
@@ -90,7 +91,7 @@ function openItem(id) {
   $('itemDesc').textContent = i.description || '';
   $('itemPrice').textContent = money(i.price);
   $('itemImg').querySelector('img')?.remove();
-  if (i.image) { const img = document.createElement('img'); img.src = i.image; img.alt = i.name; img.onerror = () => img.remove(); $('itemImg').prepend(img); }
+  if (i.image) { const img = document.createElement('img'); img.src = optimizedImage(i.image, 900); img.alt = i.name; img.onerror = () => img.remove(); $('itemImg').prepend(img); }
   $('itemOptions').innerHTML = i.options.length
     ? `<legend class="c-label">Choose one</legend>` + i.options.map((o, idx) => `<label class="opt"><span class="font-medium">${esc(o.name)}</span><input type="radio" name="opt" value="${esc(o.id)}" class="text-[#7a111a]" ${idx === 0 ? 'checked' : ''}></label>`).join('')
     : '';

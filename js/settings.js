@@ -1,5 +1,6 @@
 // js/settings.js
 import { auth, db } from './firebase-config.js';
+import { uploadImage } from './cloudinary.js';
 import {
     onAuthStateChanged,
     signOut,
@@ -985,9 +986,7 @@ function initCloudinaryUpload() {
     fileInput.id = 'logoFileInput';
     document.body.appendChild(fileInput);
 
-    document.getElementById('changeLogoBtn').addEventListener('click', function() {
-        fileInput.click();
-    });
+    document.getElementById('changeLogoBtn')?.addEventListener('click', () => fileInput.click());
 
     fileInput.addEventListener('change', async function(e) {
         const file = e.target.files[0];
@@ -999,25 +998,13 @@ function initCloudinaryUpload() {
         btn.disabled = true;
 
         try {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('upload_preset', 'yumyard');
-            const response = await fetch('https://api.cloudinary.com/v1_1/your-cloud-name/image/upload', {
-                method: 'POST',
-                body: formData
-            });
-            const data = await response.json();
-            if (data.secure_url) {
-                const docRef = doc(db, 'config', 'settings');
-                await setDoc(docRef, { logoUrl: data.secure_url }, { merge: true });
-                businessLogo.src = data.secure_url;
-                showToast('Logo updated successfully!');
-            } else {
-                throw new Error('Upload failed');
-            }
+            const url = await uploadImage(file, 'branding');
+            await setDoc(doc(db, 'config', 'settings'), { logoUrl: url }, { merge: true });
+            businessLogo.src = url;
+            showToast('Logo updated successfully!');
         } catch (error) {
             console.error('Logo upload error:', error);
-            showToast('Error uploading logo', 'fa-regular fa-circle-exclamation', 'text-red-400');
+            showToast(error.message || 'Error uploading logo', 'fa-regular fa-circle-exclamation', 'text-red-400');
         } finally {
             btn.innerHTML = originalText;
             btn.disabled = false;
@@ -1236,7 +1223,7 @@ export function initSettings() {
     }
 
     document.getElementById('changePasswordBtn')?.addEventListener('click', showPasswordModal);
-    document.getElementById('changeLogoBtn')?.addEventListener('click', initCloudinaryUpload);
+    initCloudinaryUpload(); // wires the Change Logo button once
     document.getElementById('addScheduleBtn')?.addEventListener('click', addScheduleRow);
     document.getElementById('saveSchedulesBtn')?.addEventListener('click', saveLogoutSchedules);
     document.getElementById('logoutAllStaffBtn')?.addEventListener('click', logoutAllStaff);

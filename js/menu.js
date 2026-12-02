@@ -19,6 +19,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 import { initAutoLogout } from './auto-logout.js';
+import { uploadImage } from './cloudinary.js';
 import { performLogout } from './auto-logout.js'; // 🔥 ADD THIS
 
 // ============================================================
@@ -346,28 +347,9 @@ if (modalCancelBtn) {
 // ============================================================
 // CLOUDINARY UPLOAD
 // ============================================================
-const CLOUDINARY_UPLOAD_PRESET = 'yumyard';
-const CLOUDINARY_CLOUD_NAME = 'your-cloud-name';
-
+// Media storage is Cloudinary — see js/cloudinary.js for the cloud name / upload preset.
 async function uploadToCloudinary(file) {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-    try {
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
-            method: 'POST',
-            body: formData
-        });
-        const data = await response.json();
-        if (data.secure_url) {
-            return data.secure_url;
-        } else {
-            throw new Error('Upload failed');
-        }
-    } catch (error) {
-        console.error('Cloudinary upload error:', error);
-        throw error;
-    }
+    return uploadImage(file, 'menu');
 }
 
 if (itemImageFile) {
@@ -390,7 +372,7 @@ if (itemImageFile) {
             itemImage.value = url;
             showToast('Image uploaded successfully');
         } catch (error) {
-            showToast('Image upload failed', 'fa-regular fa-circle-exclamation', 'text-red-400');
+            showToast(error.message || 'Image upload failed', 'fa-regular fa-circle-exclamation', 'text-red-400');
         }
     });
 }

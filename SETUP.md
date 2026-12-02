@@ -13,7 +13,8 @@ This covers the new features: **online ordering**, the **customer portal**, **SM
 | Automatic SMS | server | Order received / accepted / ready / on the way / completed / cancelled, admin new-order alerts, booking received/confirmed/declined, optional in-store sale receipts (checkbox on New Sale, button on Sale Details). |
 | Server API | `functions/` (Cloudflare Pages Functions) | Keeps the ProfJero API key secret, re-prices every order from the real menu, rate-limits, verifies Firebase sign-in tokens. |
 | Security rules | `firestore.rules` | Staff data requires a real staff account; customers only see their own orders; online orders can only be created by the server. |
-| Fixes | various | Responsive layout fixes (Settings page was cut off below 1024px; nav sidebar scrolls on short screens), dashboard “Invalid Date” on recent sales, live notification bell, non-staff accounts are signed out of staff pages, mobile nav links aligned with desktop roles. |
+| Media | `js/cloudinary.js` | Cloudinary is the media store; shared upload helper with type/size checks; optimised images on the customer site. |
+| Fixes | various | Logo upload button needed two clicks and stacked listeners; Responsive layout fixes (Settings page was cut off below 1024px; nav sidebar scrolls on short screens), dashboard “Invalid Date” on recent sales, live notification bell, non-staff accounts are signed out of staff pages, mobile nav links aligned with desktop roles. |
 
 ## 1. Add the two secrets in Cloudflare Pages
 
@@ -79,6 +80,23 @@ After deploying, open `https://<your-domain>/api/health` — it should show `"sm
    payment methods, MoMo number, address and phone, and the optional announcement banner.
 4. Make sure menu items you want online are **Active** and **Available**, and give them an image if you can.
 5. Share the customer link: `https://<your-domain>/customer/` (also linked from the staff sidebar).
+
+## Media storage: Cloudinary
+
+All images (menu item photos, the business logo) are stored on **Cloudinary**, not Firebase Storage.
+The browser uploads directly to Cloudinary with an **unsigned upload preset**, and only the returned `https://res.cloudinary.com/...`
+URL is saved in Firestore (`menu/*.image`, `config/settings.logoUrl`). No Cloudinary secret is used anywhere.
+
+Configuration lives in one file, `js/cloudinary.js`:
+
+| Setting | Value |
+|---|---|
+| `CLOUDINARY_CLOUD_NAME` | **Must be set** — it is still the placeholder `your-cloud-name`, so uploads show “Image uploads are not set up yet” until you change it. Find it on the Cloudinary dashboard. |
+| `CLOUDINARY_UPLOAD_PRESET` | `yumyard` — create it in Cloudinary → Settings → Upload → Upload presets: **Signing mode: Unsigned**, allowed formats `jpg, png, webp, gif`, max file size ~5 MB. |
+
+Uploads go into folders `yumyard/menu` and `yumyard/branding`. The customer site requests resized,
+auto-format/auto-quality versions (`f_auto,q_auto,w_…`) so menu photos load fast on phones.
+Keep new media features on Cloudinary too (import `uploadImage` / `optimizedImage` from `js/cloudinary.js`).
 
 ## How ordering works
 
